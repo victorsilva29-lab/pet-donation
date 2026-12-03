@@ -1,0 +1,88 @@
+<?php
+
+namespace App\Models;
+
+use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Support\Facades\DB;
+
+class Adoption extends Model
+{
+    public const ACTIVE_STATUSES = ['pending', 'reserved'];
+
+    public const FINAL_STATUSES = ['approved', 'rejected', 'cancelled', 'expired'];
+
+    public const STATUS_LABELS = [
+        'pending' => 'Em análise',
+        'reserved' => 'Aprovada — aguardando retirada',
+        'approved' => 'Adoção concluída',
+        'rejected' => 'Recusada',
+        'cancelled' => 'Desistência',
+        'expired' => 'Cancelada por prazo encerrado',
+    ];
+
+    public const DISPLAY_TIMEZONE = 'America/Sao_Paulo';
+
+    protected $fillable = ['user_id', 'pet_id', 'message', 'status', 'admin_note', 'reserved_at', 'reservation_expires_at', 'pickup_location', 'terms_signed_at', 'delivered_at', 'finalized_at'];
+
+    protected function casts(): array
+    {
+        return [
+            'reserved_at' => 'datetime',
+            'reservation_expires_at' => 'datetime',
+            'terms_signed_at' => 'datetime',
+            'delivered_at' => 'datetime',
+            'finalized_at' => 'datetime',
+        ];
+    }
+
+    public function isActive(): bool
+    {
+        return in_array($this->status, self::ACTIVE_STATUSES, true);
+    }
+
+    public function statusLabel(): string
+    {
+        return self::STATUS_LABELS[$this->status] ?? $this->status;
+    }
+
+    public static function expireReservations(): int
+    {
+        $expired = 0;
+        self::where('status', 'reserved')->where('reservation_expires_at', '<=', now())
+            ->chunkById(100, function ($reservations) use (&$expired): void {
+                foreach ($reservations as $candidate) {
+                    $expired += DB::transaction(function () use ($candidate): int {
+                        $pet = Pet::lockForUpdate()->find($candidate->pet_id);
+                        $reservation = self::lockForUpdate()->find($candidate->id);
+                        if (! $pet || ! $reservation || $reservation->status !== 'reserved' || ! $reservation->reservation_expires_at || $reservation->reservation_expires_at->isFuture()) {
+                            return 0;
+                        }
+                        $reservation->update(['status' => 'expired', 'finalized_at' => $reservation->reservation_expires_at, 'admin_note' => 'Reserva cancelada automaticamente: prazo de 7 dias encerrado sem a retirada do pet.']);
+                        self::releasePet($pet);
+
+                        return 1;
+                    }, 3);
+                }
+            });
+
+        return $expired;
+    }
+
+    public static function releasePet(Pet $pet): void
+    {
+        if (! $pet->archived_at && $pet->status === 'reserved' && ! self::where('pet_id', $pet->id)->where('status', 'reserved')->where('reservation_expires_at', '>', now())->exists()) {
+            $pet->update(['status' => 'available']);
+        }
+    }
+
+    public function user(): BelongsTo
+    {
+        return $this->belongsTo(User::class);
+    }
+
+    public function pet(): BelongsTo
+    {
+        return $this->belongsTo(Pet::class);
+    }
+}

@@ -1,0 +1,57 @@
+.pet-catalog-page { color: #203c61; background: radial-gradient(ellipse at 0 80%, #dceeff70, transparent 35%), #f6f9ff; }
+.pet-catalog-page .navbar { background: linear-gradient(110deg, #fff, #f0f5ff) !important; border-bottom: 1px solid #d8e4f4; box-shadow: 0 2px 10px #16335c0d !important; }
+.pet-catalog-page .navbar .nav-link[aria-current] { color: white !important; background: linear-gradient(#2e83ed, #1262c9); border-radius: 12px; padding-left: 18px; padding-right: 18px; }
+.catalog-hero { position: relative; background: linear-gradient(110deg, #eef5ff, #e2efff); overflow: hidden; }
+.catalog-hero > .container { position: relative; min-height: 210px; display: flex; align-items: center; }
+.catalog-intro { position: relative; z-index: 1; max-width: 60%; padding-bottom: 25px; }
+.catalog-intro .eyebrow { color: #ed750a; font-size: 12px; font-weight: 750; letter-spacing: .3px; }
+.catalog-intro h1 { color: #173456; font-size: clamp(30px, 3.5vw, 46px); font-weight: 800; letter-spacing: -1.5px; margin: 7px 0; }
+.catalog-intro h1 em { font-style: normal; color: #f4800b; }
+.catalog-intro p { margin: 0; font-size: 15px; color: #486181; }
+.catalog-hero-art { position: absolute; right: -30px; top: 0; width: 620px; height: 186px; background: url('../images/admin-banner-reference-v2.webp') no-repeat right -74px / 1672px 941px; mask-image: linear-gradient(to right, transparent, black 20%); }
+.catalog-content { position: relative; padding-bottom: 36px; }
+.catalog-filters { position: relative; display: grid; grid-template-columns: minmax(180px, 2.1fr) repeat(3,minmax(100px,1fr)) auto; align-items: end; gap: 16px; background: linear-gradient(120deg, white, #f1f5ff); border: 1px solid #d6e1f6; border-radius: 18px; padding: 20px; margin: -28px 0 24px; box-shadow: 0 5px 15px #2d568615; }
+.catalog-filters > div { min-width: 0; }
+.catalog-filters .form-label { font-size: 12px; color: #244466; font-weight: 650; margin-bottom: 4px; }
+.catalog-filters .form-control, .catalog-filters .form-select, .catalog-sort .form-select { min-height: 42px; font-size: 14px; background-color: #f5f8ff; border: 1px solid #d5e0f3; border-radius: 10px; color: #29486c; }
+.catalog-filter-actions { display: flex; gap: 8px; }
+.catalog-filters .btn, .catalog-card-actions .btn { min-height: 42px; border-radius: 10px; font-size: 13px; display: inline-flex; align-items: center; justify-content: center; }
+.pet-catalog-page .btn-primary { background: linear-gradient(#287fea, #0759c1); border-color: #176acb; box-shadow: 0 3px 8px #1665c323; }
+.catalog-filters .btn-outline-secondary { color: #36577e; border-color: #d1dcef; background: #f8faff; }
+.catalog-toolbar { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 18px; margin-bottom: 20px; }
+.catalog-species { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; font-size: 13px; }
+.catalog-species > span { font-weight: 650; }
+.catalog-species a { padding: 8px 17px; background: white; color: #315276; border: 1px solid #d3def1; border-radius: 24px; box-shadow: 0 3px 7px #214b7809; }
+.catalog-species a[aria-current] { color: white; background: linear-gradient(#2d85ee, #1266d0); border-color: #1870d9; }
+.catalog-sort { display: flex; gap: 10px; align-items: center; font-size: 13px; }
+.catalog-sort label { white-space: nowrap; }
+.catalog-sort select { width: 160px; }
+.catalog-results { display: flex; align-items: center; justify-content: space-between; margin-bottom: 14px; }
+.catalog-results p { margin: 0; font-size: 14px; }
+.catalog-results strong { color: #146bdb; font-size: 22px; }
+.catalog-view-switch { display: flex; border: 1px solid #cbdaf0; border-radius: 9px; overflow: hidden; }
+.catalog-view-switch[hidden] { display: none; }
+.catalog-view-switch button { border: 0; background: #f0f5ff; color: #59759a; min-width: 42px; min-height: 38px; font-size: 22px; }
+.catalog-view-switch button[aria-pressed=true] { background: #146bd7; color: white; }
+.catalog-grid .pet-card { padding: 9px; border-radius: 17px; border: 1px solid #d8e3f1; background: white; box-shadow: 0 5px 12px #20477117; overflow: hidden; }
+.catalog-grid .pet-card-photo { position: relative; border-radius: 12px; background: #f0f4fa; aspect-ratio: 1.9; overflow: hidden; display: block; }
+.catalog-grid .pet-card-photo img { width: 100%; height: 100%; object-fit: contain; background: #edf3fa; }
+.catalog-grid .pet-availability { top: 10px; left: 10px; padding: 4px 9px; border-radius: 20px; font-size: 11px; background: #e6ffe9; color: #186c34; box-shadow: 0 1px 5px #102c3c13; }
+.catalog-grid .pet-availability::before { content: ''; display: inline-block; width: 6px; height: 6px; background: #2bab4b; border-radius: 50%; margin-right: 5px; }
+.catalog-grid .pet-availability.is-reserved { background: #fff1d8; color: #8b570a; }
+.catalog-grid .pet-availability.is-reserved::before { background: #e59618; }
+.catalog-grid .pet-card-content { padding: 13px 5px 3px; }
+.catalog-grid .pet-card-content h2 { font-size: 20px; font-weight: 750; color: #173253; overflow-wrap: anywhere; }
+.catalog-grid .pet-tag { background: #fff0d8; color: #a0570a; padding: 3px 10px; border-radius: 16px; font-size: 11px; white-space: nowrap; }
+.catalog-grid .pet-card-content > p { font-size: 12px; margin: 8px 0 !important; }
+.catalog-grid .pet-card-tags { display: flex; flex-wrap: wrap; gap: 6px; margin: 8px 0 13px; }
+.catalog-grid .pet-card-tags span { font-size: 11px; background: #f2f6fc; color: #536d8e; border-radius: 6px; padding: 4px 8px; }
+.catalog-card-actions { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 8px; }
+.catalog-card-actions .btn { font-size: 12px; padding: 8px 4px; white-space: normal; }
+.catalog-card-actions .btn:only-child { grid-column: 1/-1; }
+.catalog-card-actions .btn-outline-primary { border-color: #c8d8ef; color: #234c81; background: linear-gradient(white, #f0f5ff); }
+.catalog-list .catalog-item { width: 100%; }
+.catalog-list .pet-card { display: grid; grid-template-columns: minmax(180px, .65fr) 1fr; gap: 20px; align-items: center; }
+.catalog-list .pet-card-content { padding: 15px; }
+@media(max-width: 991px) { .catalog-filters { grid-template-columns: repeat(3,minmax(0,1fr)); } .catalog-search { grid-column: span 2; } .catalog-filter-actions { grid-column: span 2; justify-content: end; } .catalog-hero-art { right: -160px; opacity: .65; } }
+@media(max-width: 575px) { .catalog-hero > .container { min-height: 200px; } .catalog-intro { max-width: 90%; } .catalog-intro p { max-width: 250px; font-size: 13px; } .catalog-hero-art { width: 245px; height: 112px; right: -65px; top: 0; opacity: .35; background-size: 1003px 565px; background-position: right -44px; } .catalog-filters { grid-template-columns: repeat(2,minmax(0,1fr)); gap: 12px; padding: 16px; } .catalog-search { grid-column: 1/-1; } .catalog-filter-actions { grid-column: auto; flex-direction: column; } .catalog-filters .form-control, .catalog-filters .form-select { font-size: 16px; } .catalog-toolbar { gap: 14px; } .catalog-sort { width: 100%; justify-content: space-between; } .catalog-species { gap: 7px; } .catalog-species > span { width: 100%; } .catalog-species a { padding: 8px 12px; min-height: 44px; } .catalog-grid .pet-card-photo { aspect-ratio: 1.6; } .catalog-list .pet-card { grid-template-columns: 1fr; gap: 0; } .catalog-view-switch button { min-height: 44px; min-width: 44px; } }

@@ -1,0 +1,56 @@
+name: pet-donation
+
+x-runtime: &runtime
+  image: pet-donation:${PET_DONATION_VERSION:-local}
+  env_file: .env.production
+  volumes:
+    - pet-data:/var/www/html/storage
+  restart: unless-stopped
+  cap_drop: [ALL]
+  security_opt: [no-new-privileges:true]
+  read_only: true
+  tmpfs:
+    - /tmp:rw,noexec,nosuid,nodev,size=64m,mode=1777
+    - /var/run/apache2:rw,noexec,nosuid,nodev,size=4m,uid=33,gid=33,mode=755
+    - /var/lock/apache2:rw,noexec,nosuid,nodev,size=4m,uid=33,gid=33,mode=755
+  pids_limit: 100
+  logging:
+    driver: json-file
+    options:
+      max-size: "10m"
+      max-file: "3"
+
+services:
+  app:
+    <<: *runtime
+    build: .
+    ports:
+      - "127.0.0.1:8088:8080"
+    mem_limit: 768m
+    cpus: 1.0
+    healthcheck:
+      test: [CMD, php, -r, "exit(@file_get_contents('http://127.0.0.1:8080/up') === false ? 1 : 0);"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 30s
+  scheduler:
+    <<: *runtime
+    command: [sh, -c, "php artisan schedule:clear-cache --no-interaction && exec php artisan schedule:work --no-interaction"]
+    healthcheck:
+      disable: true
+    mem_limit: 192m
+    cpus: 0.25
+    depends_on:
+      app:
+        condition: service_healthy
+
+volumes:
+  pet-data:
+
+networks:
+  default:
+    driver: bridge
+    driver_opts:
+      com.docker.network.bridge.name: pdonation0
+      com.docker.network.bridge.enable_icc: "false"

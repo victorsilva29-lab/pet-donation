@@ -1,0 +1,15 @@
+{$SITE_DOMAIN} {
+    encode zstd gzip
+    @static path /css/* /js/* /images/* /storage/pets/*
+    header @static {
+        Cache-Control "public, max-age=86400"
+        match status 200 206
+    }
+    reverse_proxy 127.0.0.1:8088
+    header {
+        X-Content-Type-Options nosniff
+        X-Frame-Options SAMEORIGIN
+        Referrer-Policy strict-origin-when-cross-origin
+        -Server
+    }
+}

@@ -1,0 +1,12 @@
+.success-dialog { position: fixed; inset: 0; margin: auto; width: min(440px,calc(100% - 32px)); max-height: calc(100dvh - 32px); padding: 0; overflow-y: auto; border: 1px solid #dce8f9; border-radius: 25px; color: #17375b; background: linear-gradient(150deg,#fff,#f5f9ff); box-shadow: 0 24px 80px #09284e40; }
+.success-dialog::backdrop { background: #10243c8c; backdrop-filter: blur(4px); }
+.success-dialog-content { padding: 32px 30px 28px; text-align: center; }
+.success-dialog-mark { display: grid; place-items: center; width: 72px; height: 72px; margin: 0 auto 20px; border: 1px solid #bcd6fb; border-radius: 50%; color: #146cda; background: #e7f2ff; font-size: 36px; line-height: 1; font-weight: 650; }
+.success-dialog h2 { color: #11335a; font-size: 27px; font-weight: 800; margin: 0 0 14px; }
+.success-dialog p { color: #4c6381; font-size: 16px; line-height: 1.65; margin: 0 0 26px; overflow-wrap: anywhere; white-space: pre-line; }
+.success-dialog-button { display: inline-flex; align-items: center; justify-content: center; gap: 12px; width: 100%; min-height: 50px; padding: 12px 24px; border: 1px solid #ef830a; border-radius: 15px; background: linear-gradient(120deg,#ff9c1c,#f67b06); box-shadow: 0 5px 12px #e18a1329; color: white; font: inherit; font-size: 17px; font-weight: 750; cursor: pointer; }
+.success-dialog-button svg { width: 25px; height: 25px; fill: currentColor; }
+.success-dialog-button:hover { background: linear-gradient(120deg,#f99112,#e96b04); }
+.success-dialog-button:focus-visible { outline: 3px solid #146cda; outline-offset: 4px; }
+body.success-dialog-open { overflow: hidden; }
+@media(max-width:575px) { .success-dialog-content { padding: 26px 22px 22px; }.success-dialog h2 { font-size: 24px; }.success-dialog-mark { width: 64px; height: 64px; margin-bottom: 17px; } }

@@ -1,0 +1,49 @@
+.pet-profile-page { color: #102c55; background: radial-gradient(ellipse at 0 100%,#fff0d8,transparent 26%),radial-gradient(ellipse at 100% 100%,#ffe0ad70,transparent 24%),#f6f9ff; }
+.pet-profile-page .navbar { background: linear-gradient(110deg,white,#f4f7ff) !important; border-bottom: 1px solid #d8e4fb; box-shadow: 0 3px 14px #2162bd10 !important; }
+.pet-profile-page .pd-icon-definitions { position: absolute; width: 0; height: 0; overflow: hidden; }
+.profile-icon { width: 24px; height: 24px; flex-shrink: 0; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; vertical-align: middle; }
+.pet-profile { max-width: 1600px; padding-top: 28px; padding-bottom: 35px; }
+.profile-back { display: inline-flex; padding: 8px 0; font-size: 16px; font-weight: 650; color: #145bc0; margin-bottom: 22px; }
+.profile-layout { display: grid; grid-template-columns: minmax(0,1fr) minmax(0,1.08fr) minmax(240px,.62fr); align-items: start; gap: 30px; }
+.profile-media,.profile-story,.profile-sidebar { min-width: 0; }
+.pet-profile .gallery-stage { position: relative; }
+.pet-profile .gallery-main { border-radius: 24px; background: #eaf0f9; box-shadow: 0 4px 15px #2549720f; }
+.pet-profile .gallery-main-image { height: clamp(300px,29vw,460px); object-fit: contain; }
+.pet-profile .gallery-expand { left: 12px; right: auto; bottom: 14px; padding: 6px 10px; font-size: 11px; background: #172b4cd9; color: white; }
+.gallery-stage-arrow { position: absolute; top: calc(50% - 22px); width: 44px; height: 44px; display: grid; place-items: center; padding: 0; border-radius: 50%; border: 1px solid #d2e0f5; background: #fff; color: #145bc0; box-shadow: 0 2px 8px #132e552d; font-size: 32px; line-height: 1; }
+.gallery-stage-arrow[hidden] { display: none; }
+.gallery-stage-previous { left: 10px; }.gallery-stage-next { right: 10px; }
+.gallery-stage-counter { position: absolute; bottom: 14px; right: 12px; border-radius: 18px; padding: 6px 10px; color: white; background: #172b4cd9; font-size: 12px; pointer-events: none; }
+.pet-profile .gallery-thumbnails { display: grid; grid-template-columns: repeat(5,minmax(0,1fr)); overflow: visible; gap: 9px; padding: 13px 0 0; }
+.pet-profile .gallery-thumb { width: 100%; height: 67px; flex: none; border-radius: 12px; padding: 2px; }
+.pet-profile .gallery-thumb img { border-radius: 8px; }
+.pet-profile .gallery-thumb.is-selected { border: 2px solid #0766e8; box-shadow: 0 0 0 2px #d8eaff; }
+.pet-profile .pet-gallery > p { font-size: 11px; }
+.profile-video { margin-top: 20px; border-radius: 20px; overflow: hidden; background: #101d31; box-shadow: 0 4px 16px #1b3c701a; }
+.profile-video video { width: 100%; max-height: 275px; display: block; object-fit: contain; }
+.profile-eyebrow { display: inline-flex; align-items: center; gap: 8px; background: #ffedd9; border-radius: 25px; color: #ed7105; font-size: 12px; font-weight: 750; padding: 7px 13px; }
+.profile-eyebrow .profile-icon { width: 19px; height: 19px; }
+.profile-story h1 { font-size: clamp(30px,3vw,48px); letter-spacing: -1.4px; font-weight: 800; line-height: 1.15; color: #102454; margin: 15px 0 20px; overflow-wrap: anywhere; }
+.profile-tags { display: flex; flex-wrap: wrap; gap: 9px; margin-bottom: 18px; }
+.profile-tags span { padding: 7px 13px; border-radius: 22px; color: #a34d09; background: #ffecd9; font-size: 13px; font-weight: 650; }
+.profile-tags span:nth-child(2) { color: #075dce; background: #e0eeff; }.profile-tags span:nth-child(3) { color: #188642; background: #def7e5; }.profile-tags span:nth-child(4) { color: #6836ad; background: #eee5ff; }
+.profile-description { font-size: 16px; line-height: 1.7; color: #233c60; white-space: pre-line; overflow-wrap: anywhere; margin-bottom: 22px; }
+.profile-status { display: grid; grid-template-columns: 1fr 1.25fr; padding: 18px 10px; background: #edf5ff; border: 1px solid #c4dbff; border-radius: 18px; margin-bottom: 22px; }
+.profile-status > div { display: flex; flex-direction: column; align-items: center; gap: 5px; text-align: center; padding: 0 9px; font-size: 12px; }
+.profile-status > div + div { border-left: 1px solid #b9d4fc; }
+.profile-status .profile-icon { color: #0963db; margin-bottom: 2px; }
+.profile-status strong { color: #173559; }.profile-status-badge { border-radius: 20px; background: #e3e9f3; padding: 3px 10px; }.profile-status-badge.is-available { background: #cef4dc; color: #138440; font-weight: 650; }
+.profile-location { display: flex; align-items: center; gap: 14px; justify-content: space-between; padding: 20px; border: 1px solid #d0dffb; background: #f1f6ff; border-radius: 18px; margin-bottom: 22px; }
+.profile-location > div { min-width: 0; }.profile-location h2 { font-size: 16px; font-weight: 750; display: flex; align-items: center; gap: 8px; margin-bottom: 10px; }.profile-location h2 .profile-icon { color: #1267df; }.profile-location p { font-size: 12px; line-height: 1.6; margin: 0; overflow-wrap: anywhere; }.profile-location p.profile-city { font-size: 14px; margin-bottom: 4px; }.profile-location .btn { white-space: nowrap; font-size: 12px; }
+.profile-adoption-info { background: #fff1e1; border: 1px solid #ffdfba; border-radius: 17px; padding: 18px 20px; margin-bottom: 22px; }.profile-adoption-info h2 { font-size: 16px; font-weight: 750; color: #ab520c; margin-bottom: 8px; }.profile-adoption-info p { font-size: 13px; line-height: 1.65; margin: 0; color: #68472c; }
+.profile-actions { display: grid; grid-template-columns: 1fr 1.3fr; gap: 12px; }
+.pet-profile .btn { display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 46px; border-radius: 14px; font-weight: 650; white-space: normal; }
+.pet-profile .btn-orange { background: linear-gradient(120deg,#ff9316,#ff7105); border: 1px solid #ff8d19; color: white; box-shadow: 0 5px 12px #ec81052b; }.pet-profile .btn-outline-primary { border-color: #81adf4; color: #145ed0; background: #ffffff70; }.pet-profile .btn-primary { background: #0965df; border-color: #0965df; }
+.profile-adoption-form { padding: 20px; background: white; border: 1px solid #d8e4f4; border-radius: 18px; scroll-margin-top: 100px; }.profile-adoption-form label { font-size: 14px; color: #355376; }.profile-adoption-form textarea { font-size: 16px; border-radius: 12px; background: #fbfdff; border-color: #d0dff2; }.profile-adoption-form .btn { width: 100%; margin-top: 16px; font-size: 16px; }.profile-adopt-button { width: 100%; font-size: 16px; }
+.profile-sidebar { display: grid; gap: 24px; }.profile-panel { background: linear-gradient(135deg,white,#f8faff); border: 1px solid #dfe8fa; border-radius: 22px; box-shadow: 0 6px 18px #2d63be0b; padding: 23px; }.profile-panel h2 { display: flex; align-items: center; gap: 10px; font-size: 20px; font-weight: 750; color: #132d55; margin-bottom: 20px; }.profile-panel h2 .profile-icon { color: #fa800c; }
+.profile-characteristics { margin: 0; }.profile-characteristics > div { display: flex; justify-content: space-between; gap: 12px; padding: 16px 0; font-size: 14px; }.profile-characteristics > div + div { border-top: 1px solid #dbe6f7; }.profile-characteristics dt { font-weight: 650; }.profile-characteristics dd { margin: 0; text-align: right; overflow-wrap: anywhere; }
+.profile-share { display: flex; flex-wrap: wrap; gap: 8px; }.profile-share a,.profile-share button { display: inline-flex; align-items: center; justify-content: center; border: 1px solid #cddff9; color: #155fb8; background: #e8f1ff; min-height: 44px; border-radius: 25px; padding: 9px 12px; font-size: 12px; font-weight: 600; }.profile-share a.profile-share-whatsapp { background: #dcf8e5; border-color: #c0ebcf; color: #137738; }.profile-share button[hidden] { display: none; }.profile-share-feedback { margin: 10px 0 0; font-size: 12px; color: #456486; }.profile-share-feedback:empty { display: none; }
+@media(max-width: 1199px) { .profile-layout { grid-template-columns: minmax(0,1fr) minmax(0,1.1fr); gap: 24px; }.profile-sidebar { grid-column: 1/-1; grid-template-columns: 1fr 1fr; }.pet-profile .gallery-main-image { height: 390px; }.profile-location { flex-wrap: wrap; } }
+@media(max-width: 767px) { .pet-profile { padding-top: 16px; }.profile-back { font-size: 14px; margin-bottom: 16px; }.profile-layout { grid-template-columns: minmax(0,1fr); gap: 24px; }.profile-sidebar { grid-column: auto; grid-template-columns: 1fr; }.pet-profile .gallery-main-image { height: min(400px,90vw); }.profile-story h1 { font-size: 34px; }.profile-panel { padding: 20px; }.profile-actions { grid-template-columns: 1fr; }.profile-location { padding: 18px; }.profile-location .btn { width: 100%; }.profile-video video { max-height: 230px; }.profile-status { margin-bottom: 18px; }.profile-adoption-form { padding: 16px; } }
+@media(max-width: 767px) { .profile-media { display: contents; }.profile-story { order: 1; }.profile-video { order: 2; margin-top: 0; }.profile-sidebar { order: 3; } }
+@media(prefers-reduced-motion: no-preference) { .pet-profile .gallery-thumb { transition: border-color .15s,box-shadow .15s; } }

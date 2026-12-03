@@ -1,0 +1,15 @@
+*
+!Dockerfile
+!composer.json
+!composer.lock
+!artisan
+!app/**
+!bootstrap/**
+bootstrap/cache/*.php
+!config/**
+!database/migrations/**
+!public/**
+public/storage
+public/hot
+!resources/**
+!routes/**

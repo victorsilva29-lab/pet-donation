@@ -1,0 +1,52 @@
+name: Testar e aprovar publicação
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: publicar-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  testes:
+    name: Testes do sistema
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v6
+      - name: Preparar PHP
+        uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.5'
+          extensions: mbstring, dom, xml, xmlwriter, curl, fileinfo, pdo_sqlite, sqlite3, gd, zip
+          coverage: none
+          tools: composer:v2
+      - name: Instalar dependências fixadas
+        run: composer install --prefer-dist --no-interaction --no-progress
+      - name: Preparar ambiente de testes
+        run: |
+          cp .env.example .env
+          php artisan key:generate --no-interaction
+          php artisan storage:link --no-interaction
+      - name: Executar testes
+        run: vendor/bin/phpunit
+
+  aprovar:
+    name: Liberar versão testada para o servidor
+    needs: testes
+    if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v6
+      - name: Atualizar branch de produção somente após os testes
+        run: git push origin HEAD:refs/heads/production
