@@ -50,5 +50,5 @@ jobs:
       - uses: actions/checkout@v6
         with:
           fetch-depth: 0
-      - name: Atualizar branch de produção somente após os testes
-        run: git push origin HEAD:refs/heads/production
+      - name: Atualizar versão aprovada para publicação
+        run: git push --force-with-lease=refs/heads/production origin HEAD:refs/heads/production
