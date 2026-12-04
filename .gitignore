@@ -10,6 +10,8 @@
 .phpactor.json
 .phpunit.result.cache
 /.codex
+/.agents/
+/codex-local/
 /.cursor/
 /.idea
 /.nova

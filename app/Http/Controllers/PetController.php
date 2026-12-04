@@ -50,7 +50,7 @@ class PetController extends Controller
         return view('pets.index', compact('pets', 'speciesCounts'));
     }
 
-    // Recebe o ID sem vinculação automática para que uma falha no banco seja tratada aqui.
+    // Recebe o ID sem vinculação automática para tratar falhas no banco neste controlador.
     public function show(string $petId): View|RedirectResponse
     {
         try {

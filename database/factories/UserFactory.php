@@ -12,13 +12,11 @@ use Illuminate\Support\Str;
  */
 class UserFactory extends Factory
 {
-    /**
-     * The current password being used by the factory.
-     */
+    /** Senha padrão usada pela fábrica. */
     protected static ?string $password;
 
     /**
-     * Define the model's default state.
+     * Define os dados padrão do modelo.
      *
      * @return array<string, mixed>
      */
@@ -33,9 +31,7 @@ class UserFactory extends Factory
         ];
     }
 
-    /**
-     * Indicate that the model's email address should be unverified.
-     */
+    /** Indica que o e-mail do usuário ainda não foi verificado. */
     public function unverified(): static
     {
         return $this->state(fn (array $attributes) => [

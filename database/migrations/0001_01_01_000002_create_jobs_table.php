@@ -7,7 +7,7 @@ use Illuminate\Support\Facades\Schema;
 return new class extends Migration
 {
     /**
-     * Run the migrations.
+     * Aplica as alterações do banco de dados.
      */
     public function up(): void
     {
@@ -48,7 +48,7 @@ return new class extends Migration
     }
 
     /**
-     * Reverse the migrations.
+     * Desfaz as alterações do banco de dados.
      */
     public function down(): void
     {
