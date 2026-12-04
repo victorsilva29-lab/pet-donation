@@ -48,5 +48,7 @@ jobs:
       contents: write
     steps:
       - uses: actions/checkout@v6
+        with:
+          fetch-depth: 0
       - name: Atualizar branch de produção somente após os testes
         run: git push origin HEAD:refs/heads/production

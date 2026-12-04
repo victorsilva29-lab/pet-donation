@@ -43,7 +43,7 @@ compose "$release" run --rm --no-deps -T proxy caddy validate --config /etc/cadd
 
 backup="$base/backups/before-$version-$(date +%Y%m%d-%H%M%S).tar.gz"
 compose "$previous" stop scheduler app
-trap 'compose "$previous" start app scheduler >/dev/null 2>&1 || true' EXIT
+trap 'compose "$previous" up -d --no-build app scheduler >/dev/null 2>&1 || true' EXIT
 compose "$previous" run --rm --no-deps -T app tar -C /var/www/html/storage -czf - app > "$backup"
 test -s "$backup"
 tar -tzf "$backup" >/dev/null
