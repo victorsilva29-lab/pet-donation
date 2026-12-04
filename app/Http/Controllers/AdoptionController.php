@@ -103,7 +103,7 @@ class AdoptionController extends Controller
                     $changes['delivered_at'] = now();
                     $pet->update(['status' => 'adopted']);
                     Adoption::where('pet_id', $pet->id)->where('id', '!=', $adoption->id)->whereIn('status', Adoption::ACTIVE_STATUSES)->update([
-                        'status' => 'rejected', 'admin_note' => 'Outra solicitação foi concluída com a entrega do pet.', 'finalized_at' => now(), 'updated_at' => now(),
+                        'status' => 'cancelled', 'admin_note' => 'Esta solicitação foi cancelada porque outra pessoa adotou este pet. Acesse os pets disponíveis e encontre outro companheiro.', 'finalized_at' => now(), 'updated_at' => now(),
                     ]);
                 }
                 if (in_array($data['status'], Adoption::FINAL_STATUSES, true)) {

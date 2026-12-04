@@ -91,9 +91,11 @@ class AdoptionFlowTest extends TestCase
         $this->assertSame('adopted', $pet->fresh()->status);
         $this->assertSame('approved', $chosen->fresh()->status);
         $this->assertSame('Adoção aprovada.', $chosen->fresh()->admin_note);
-        $this->assertSame('rejected', $other->fresh()->status);
+        $this->assertSame('cancelled', $other->fresh()->status);
+        $this->assertSame('Esta solicitação foi cancelada porque outra pessoa adotou este pet. Acesse os pets disponíveis e encontre outro companheiro.', $other->fresh()->admin_note);
         $this->assertSame('pending', $unrelated->fresh()->status);
         $this->get('/admin/historico')->assertOk()->assertSee('Adoção concluída')->assertSee('Recusada')->assertSee($chosen->user->email);
+        $this->actingAs($other->user)->get('/minhas-solicitacoes')->assertOk()->assertSee('outra pessoa adotou este pet')->assertSee(route('pets.index'))->assertSee('Encontre outro companheiro');
     }
 
     public function test_rejection_keeps_pet_available(): void

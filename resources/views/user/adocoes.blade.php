@@ -30,6 +30,8 @@
                 <div class="alert alert-warning">O prazo de 7 dias terminou sem a retirada. Sua solicitação foi cancelada automaticamente. Você pode enviar um novo pedido se o pet estiver disponível.</div>
             @elseif($adocao->status === 'approved')
                 <div class="alert alert-success">A retirada foi confirmada e a adoção foi concluída.</div>
+            @elseif($adocao->status === 'cancelled' && str_contains((string) $adocao->admin_note, 'outra pessoa adotou este pet'))
+                <div class="alert alert-info">Esta solicitação foi cancelada porque outra pessoa adotou este pet. Encontre outro companheiro entre os <a href="{{ route('pets.index') }}" class="alert-link">pets disponíveis para adoção</a>.</div>
             @endif
             @if($adocao->admin_note)<p>Observação da equipe: {{ $adocao->admin_note }}</p>@endif
             <small class="text-muted">Enviada em {{ $adocao->created_at->timezone(\App\Models\Adoption::DISPLAY_TIMEZONE)->format('d/m/Y H:i') }}</small>
