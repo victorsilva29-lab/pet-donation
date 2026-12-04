@@ -25,7 +25,7 @@ if [ -L "$base/current" ]; then
 fi
 release="$base/releases/$version"
 mkdir -p "$release"
-git --git-dir="$repository" archive "$version" | tar -xf - -C "$release"
+git --git-dir="$repository" archive "$version" | (umask 022; tar -xf - -C "$release")
 cp "$previous/.env.production" "$release/.env.production"
 printf '\nPET_DONATION_VERSION=%s\n' "$version" >> "$release/.env.production"
 
