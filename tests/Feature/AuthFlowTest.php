@@ -69,6 +69,28 @@ class AuthFlowTest extends TestCase
         $this->assertTrue(Hash::check('password123', $user->password));
     }
 
+    public function test_registration_normalizes_email_and_rejects_case_variant_duplicates(): void
+    {
+        $this->post('/cadastro', ['name' => 'Ana', 'email' => ' Ana@Example.Test ', 'password' => 'password123', 'password_confirmation' => 'password123'])
+            ->assertRedirectToRoute('pets.index')->assertSessionHasNoErrors();
+
+        $this->assertDatabaseHas('users', ['email' => 'ana@example.test']);
+        $this->post('/logout');
+        $this->post('/cadastro', ['name' => 'Outra Ana', 'email' => 'ANA@EXAMPLE.TEST', 'password' => 'password123', 'password_confirmation' => 'password123'])
+            ->assertSessionHasErrors('email');
+        $this->assertDatabaseCount('users', 1);
+    }
+
+    public function test_login_accepts_email_in_any_letter_case(): void
+    {
+        $user = User::factory()->create(['email' => 'ana@example.test']);
+
+        $this->post('/login', ['email' => ' ANA@EXAMPLE.TEST ', 'password' => 'password'])
+            ->assertRedirectToRoute('pets.index')->assertSessionHasNoErrors();
+
+        $this->assertAuthenticatedAs($user);
+    }
+
     public function test_registration_rejects_duplicate_email_and_invalid_password(): void
     {
         $user = User::factory()->create();
@@ -125,7 +147,7 @@ class AuthFlowTest extends TestCase
         Notification::fake();
         $user = User::factory()->create();
 
-        $this->post('/recuperar-senha', ['email' => $user->email])->assertSessionHas('mensagem');
+        $this->post('/recuperar-senha', ['email' => mb_strtoupper($user->email)])->assertSessionHas('mensagem');
 
         Notification::assertSentTo($user, ResetPassword::class, function (ResetPassword $notification) use ($user): bool {
             $this->get(route('password.reset', ['token' => $notification->token, 'email' => $user->email]))
@@ -152,7 +174,7 @@ class AuthFlowTest extends TestCase
         $user = User::factory()->create(['remember_token' => 'old-token']);
         $token = Password::createToken($user);
 
-        $this->post('/redefinir-senha', ['email' => $user->email, 'token' => $token, 'password' => 'newpassword123', 'password_confirmation' => 'newpassword123'])
+        $this->post('/redefinir-senha', ['email' => mb_strtoupper($user->email), 'token' => $token, 'password' => 'newpassword123', 'password_confirmation' => 'newpassword123'])
             ->assertRedirectToRoute('login')->assertSessionHasNoErrors();
 
         $this->assertTrue(Hash::check('newpassword123', $user->fresh()->password));

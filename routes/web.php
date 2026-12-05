@@ -48,6 +48,7 @@ Route::get('/recuperar-senha', function () {
 })->name('password.request');
 Route::post('/recuperar-senha', function (Request $request) {
     try {
+        $request->merge(['email' => mb_strtolower(trim((string) $request->input('email')))]);
         $request->validate(['email' => 'required|email'], [
             'email.required' => 'Informe seu e-mail cadastrado.',
             'email.email' => 'Informe um e-mail válido.',
@@ -77,6 +78,7 @@ Route::get('/redefinir-senha/{token}', function (string $token) {
 })->name('password.reset');
 Route::post('/redefinir-senha', function (Request $request) {
     try {
+        $request->merge(['email' => mb_strtolower(trim((string) $request->input('email')))]);
         $request->validate(['token' => 'required', 'email' => 'required|email', 'password' => 'required|string|min:8|confirmed'], [
             'token.required' => 'O link é inválido ou expirou. Solicite um novo link de recuperação.',
             'email.required' => 'Informe seu e-mail cadastrado.',

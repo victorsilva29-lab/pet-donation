@@ -17,7 +17,7 @@ class Adoption extends Model
         'reserved' => 'Aprovada — aguardando retirada',
         'approved' => 'Adoção concluída',
         'rejected' => 'Recusada',
-        'cancelled' => 'Desistência',
+        'cancelled' => 'Cancelada',
         'expired' => 'Cancelada por prazo encerrado',
     ];
 
@@ -54,7 +54,11 @@ class Adoption extends Model
                 return 'Cancelada pela ONG';
             }
 
-            return 'Desistência';
+            if (str_contains($note, 'desistência solicitada pelo usuário')) {
+                return 'Desistência';
+            }
+
+            return self::STATUS_LABELS['cancelled'];
         }
 
         return self::STATUS_LABELS[$this->status] ?? $this->status;

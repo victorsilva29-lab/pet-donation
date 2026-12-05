@@ -3,7 +3,7 @@
 @section('content')
 <section class="container page-section">
     <h1 class="section-title">Histórico de adoções</h1>
-    <p class="text-muted">Adoções confirmadas, solicitações recusadas e desistências.</p>
+    <p class="text-muted">Adoções confirmadas, solicitações recusadas e cancelamentos.</p>
     @include('admin.adoption-filters', ['history' => true])
     <p class="text-muted">{{ $adocoes->total() }} registro(s) encontrado(s).</p>
     <div class="table-responsive bg-white rounded-4 shadow-sm p-3 mt-4">

@@ -143,7 +143,7 @@ class AdoptionController extends Controller
                 if (! $adoption->isActive()) {
                     throw ValidationException::withMessages(['adoption' => 'Esta solicitação já foi finalizada.']);
                 }
-                $adoption->update(['status' => 'cancelled', 'finalized_at' => now()]);
+                $adoption->update(['status' => 'cancelled', 'admin_note' => 'Desistência solicitada pelo usuário.', 'finalized_at' => now()]);
                 Adoption::releasePet($pet);
             });
 

@@ -76,7 +76,25 @@ class AdminFiltersTest extends TestCase
         $this->adoption('reserved');
 
         $this->actingAs($this->admin())->get('/admin/historico')
-            ->assertOk()->assertViewHas('adocoes', fn ($rows) => $rows->modelKeys() === [$withdrawn->id])->assertSee('Desistência');
+            ->assertOk()->assertViewHas('adocoes', fn ($rows) => $rows->modelKeys() === [$withdrawn->id])->assertSee('Cancelada');
+    }
+
+    public function test_cancelled_status_filter_includes_all_cancellation_reasons_with_clear_labels(): void
+    {
+        $withdrawn = $this->adoption('cancelled');
+        $withdrawn->update(['admin_note' => 'Desistência solicitada pelo usuário.']);
+        $byOrganization = $this->adoption('cancelled');
+        $byOrganization->update(['admin_note' => 'Solicitação cancelada porque o pet foi inativado pela ONG.']);
+        $becauseAdopted = $this->adoption('cancelled');
+        $becauseAdopted->update(['admin_note' => 'Esta solicitação foi cancelada porque outra pessoa adotou este pet.']);
+
+        $this->actingAs($this->admin())->get('/admin/historico?status=cancelled')
+            ->assertOk()
+            ->assertViewHas('adocoes', fn ($rows) => $rows->count() === 3)
+            ->assertSee('Cancelada')
+            ->assertSee('Cancelada pela ONG')
+            ->assertSee('Cancelada: pet adotado')
+            ->assertSee('Desistência');
     }
 
     public function test_final_date_can_be_used_without_initial_date(): void

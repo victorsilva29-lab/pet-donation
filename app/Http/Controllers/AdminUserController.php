@@ -45,6 +45,7 @@ class AdminUserController extends Controller
     {
         $this->checkAdmin();
         try {
+            $request->merge(['email' => mb_strtolower(trim((string) $request->input('email')))]);
             $data = $request->validate([
                 'name' => 'required|string|max:255',
                 'email' => 'required|email|max:255|unique:users,email',

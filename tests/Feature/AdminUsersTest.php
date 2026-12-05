@@ -44,6 +44,19 @@ class AdminUsersTest extends TestCase
         $this->assertDatabaseHas('users', ['email' => 'new-admin@example.test', 'role' => 'admin']);
     }
 
+    public function test_admin_creation_normalizes_email_and_rejects_case_variant_duplicates(): void
+    {
+        $admin = $this->admin();
+        $data = array_replace($this->data(), ['email' => '  NOVO-ADMIN@EXAMPLE.TEST ']);
+
+        $this->actingAs($admin)->post(route('admin.usuarios.store'), $data)->assertSessionHasNoErrors();
+        $this->assertDatabaseHas('users', ['email' => 'novo-admin@example.test', 'role' => 'admin']);
+
+        $this->actingAs($admin)->post(route('admin.usuarios.store'), array_replace($data, ['email' => 'Novo-Admin@example.test']))
+            ->assertSessionHasErrors('email');
+        $this->assertDatabaseCount('users', 2);
+    }
+
     #[TestWith(['GET', '/admin/usuarios'])]
     #[TestWith(['GET', '/admin/usuarios/novo-administrador'])]
     #[TestWith(['POST', '/admin/usuarios/administradores'])]

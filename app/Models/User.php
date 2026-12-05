@@ -16,6 +16,11 @@ class User extends Authenticatable
 
     protected $hidden = ['password', 'remember_token'];
 
+    public function setEmailAttribute(string $email): void
+    {
+        $this->attributes['email'] = mb_strtolower(trim($email));
+    }
+
     protected function casts(): array
     {
         return ['email_verified_at' => 'datetime', 'password' => 'hashed', 'is_active' => 'boolean'];

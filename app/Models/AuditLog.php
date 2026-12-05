@@ -8,7 +8,7 @@ class AuditLog extends Model
 {
     public const ACTIONS = [
         'reservation_approved' => 'Reserva aprovada', 'adoption_completed' => 'Retirada confirmada',
-        'adoption_rejected' => 'Solicitação recusada', 'adoption_cancelled' => 'Desistência registrada',
+        'adoption_rejected' => 'Solicitação recusada', 'adoption_cancelled' => 'Solicitação cancelada',
         'admin_deactivated' => 'Administrador desativado', 'admin_reactivated' => 'Administrador reativado',
         'admin_created' => 'Administrador cadastrado', 'pet_archived' => 'Pet inativado (registro anterior)', 'pet_restored' => 'Pet reativado',
         'pet_deactivated' => 'Pet inativado', 'pet_deleted' => 'Pet excluído definitivamente',

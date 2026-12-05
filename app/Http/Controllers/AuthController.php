@@ -31,6 +31,7 @@ class AuthController extends Controller
     public function register(Request $request)
     {
         try {
+            $request->merge(['email' => mb_strtolower(trim((string) $request->input('email')))]);
             $data = $request->validate([
                 'name' => 'required|string|max:255',
                 'email' => 'required|email|max:255|unique:users,email',
@@ -68,6 +69,7 @@ class AuthController extends Controller
     public function login(Request $request)
     {
         try {
+            $request->merge(['email' => mb_strtolower(trim((string) $request->input('email')))]);
             $credentials = $request->validate(['email' => 'required|email', 'password' => 'required|string'], [
                 'email.required' => 'Informe seu e-mail.',
                 'email.email' => 'Informe um e-mail válido.',
