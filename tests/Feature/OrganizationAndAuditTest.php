@@ -50,6 +50,28 @@ class OrganizationAndAuditTest extends TestCase
         $this->get('/contato')->assertOk()->assertSee('Nome atualizado')->assertDontSee('Primeiro nome');
     }
 
+    public function test_legacy_organization_address_is_split_into_editable_fields(): void
+    {
+        OrganizationSetting::create(['name' => 'ONG', 'address' => 'Cidade Paraiso do Tocantins, Bairro: Centro, N:60, Endereço Rua 8']);
+
+        $this->actingAs($this->admin())->get(route('admin.organization.edit'))->assertOk()
+            ->assertSee('name="address_street" class="form-control" value="Rua 8"', false)
+            ->assertSee('name="address_number" class="form-control" value="60"', false)
+            ->assertSee('name="address_neighborhood" class="form-control" value="Centro"', false)
+            ->assertSee('name="address_city" class="form-control" value="Paraiso do Tocantins"', false);
+    }
+
+    public function test_saving_organization_address_clears_legacy_value_that_would_return(): void
+    {
+        OrganizationSetting::create(['name' => 'ONG', 'address' => 'Cidade Paraiso do Tocantins, Bairro: Centro, N:60, Endereço Rua 8']);
+
+        $fields = ['name' => 'ONG', 'address_street' => '', 'address_number' => '', 'address_neighborhood' => '', 'address_complement' => '', 'address_city' => '', 'address_state' => '', 'address_postal_code' => '', 'map_url' => 'https://maps.app.goo.gl/local-da-ong'];
+        $this->actingAs($this->admin())->put(route('admin.organization.update'), $fields)->assertSessionHasNoErrors();
+
+        $this->assertDatabaseHas('organization_settings', ['id' => 1, 'address' => null, 'map_url' => 'https://maps.app.goo.gl/local-da-ong']);
+        $this->get(route('admin.organization.edit'))->assertOk()->assertDontSee('Cidade Paraiso do Tocantins')->assertDontSee('Rua 8');
+    }
+
     public function test_invalid_public_contact_is_not_saved(): void
     {
         $this->actingAs($this->admin())->put(route('admin.organization.update'), ['name' => 'ONG', 'email' => 'invalid', 'phone' => '<script>', 'map_url' => 'https://example.com/localizacao'])->assertSessionHasErrors(['email', 'phone', 'map_url']);

@@ -33,6 +33,51 @@ class OrganizationSetting extends Model
         return $parts ? implode(', ', $parts) : (string) ($this->address ?? '');
     }
 
+    public function addressFormValues(): array
+    {
+        $values = [
+            'address_street' => $this->address_street,
+            'address_number' => $this->address_number,
+            'address_neighborhood' => $this->address_neighborhood,
+            'address_complement' => $this->address_complement,
+            'address_city' => $this->address_city,
+            'address_state' => $this->address_state,
+            'address_postal_code' => $this->address_postal_code,
+        ];
+
+        if (blank($this->address) || collect($values)->filter()->isNotEmpty()) {
+            return $values;
+        }
+
+        $patterns = [
+            'address_street' => '/^endereço\s*:?[ ]*(.+)$/iu',
+            'address_number' => '/^(?:n(?:úmero|umero|º)?|número)\s*:?[ ]*(.+)$/iu',
+            'address_neighborhood' => '/^bairro\s*:?[ ]*(.+)$/iu',
+            'address_complement' => '/^complemento\s*:?[ ]*(.+)$/iu',
+            'address_city' => '/^cidade\s*:?[ ]*(.+)$/iu',
+            'address_state' => '/^(?:estado|uf)\s*:?[ ]*([A-Z]{2})$/iu',
+            'address_postal_code' => '/^cep\s*:?[ ]*([\d-]+)$/iu',
+        ];
+
+        $recognized = false;
+        foreach (explode(',', $this->address) as $part) {
+            $part = trim($part);
+            foreach ($patterns as $field => $pattern) {
+                if (preg_match($pattern, $part, $matches)) {
+                    $values[$field] = trim($matches[1]);
+                    $recognized = true;
+                    break;
+                }
+            }
+        }
+
+        if (! $recognized) {
+            $values['address_street'] = $this->address;
+        }
+
+        return $values;
+    }
+
     public function mapQuery(): string
     {
         return implode(', ', array_filter([$this->formattedAddress(), 'Brasil'], fn ($part): bool => filled($part)));

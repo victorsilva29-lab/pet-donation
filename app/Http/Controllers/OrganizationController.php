@@ -38,6 +38,12 @@ class OrganizationController extends Controller
             'map_url' => ['nullable', 'url', 'max:2048', new GoogleMapsUrl],
             'opening_hours' => 'nullable|string|max:500',
         ], ['name.required' => 'Informe o nome da ONG.', 'phone.regex' => 'Informe um telefone válido, com DDD.']);
+
+        $addressFields = ['address_street', 'address_number', 'address_neighborhood', 'address_complement', 'address_city', 'address_state', 'address_postal_code'];
+        if (collect($addressFields)->every(fn (string $field): bool => $request->exists($field))) {
+            $data['address'] = null;
+        }
+
         DB::transaction(function () use ($data): void {
             $organization = OrganizationSetting::lockForUpdate()->find(1) ?? new OrganizationSetting;
             $organization->id = 1;
