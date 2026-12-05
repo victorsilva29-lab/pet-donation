@@ -43,6 +43,20 @@ class Adoption extends Model
 
     public function statusLabel(): string
     {
+        if ($this->status === 'cancelled') {
+            $note = mb_strtolower((string) $this->admin_note);
+
+            if (str_contains($note, 'outra pessoa adotou este pet')) {
+                return 'Cancelada: pet adotado';
+            }
+
+            if (str_contains($note, 'pela ong')) {
+                return 'Cancelada pela ONG';
+            }
+
+            return 'Desistência';
+        }
+
         return self::STATUS_LABELS[$this->status] ?? $this->status;
     }
 

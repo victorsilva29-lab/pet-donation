@@ -25,10 +25,10 @@
                 @endif
             @endif
             @if($pet->archived_at)<p class="small text-muted w-100">Motivo: {{ $pet->inactivation_reason ?: 'Não informado no registro anterior.' }}</p>@endif
-            @if($pet->status === 'available')
+            @if($pet->status === 'available' && !$pet->archived_at && $pet->adoptions_count === 0)
                 <details><summary class="btn btn-sm btn-outline-danger">Excluir definitivamente</summary>
                     <form method="POST" action="{{ route('admin.pets.destroy', $pet) }}" class="mt-2">@csrf @method('DELETE')
-                        <p class="small text-danger">Não pode ser desfeito. Apaga o pet, fotos, vídeos e todos os pedidos de adoção vinculados.</p>
+                        <p class="small text-danger">Não pode ser desfeito. Apaga o pet, fotos e vídeos. Pets com histórico devem ser inativados.</p>
                         <label for="delete-{{ $pet->id }}" class="form-label">Digite {{ $pet->name }} para confirmar</label>
                         <input id="delete-{{ $pet->id }}" name="confirmation_name" class="form-control" required maxlength="120" autocomplete="off">
                         <button class="btn btn-sm btn-danger mt-2">Confirmar exclusão definitiva</button>

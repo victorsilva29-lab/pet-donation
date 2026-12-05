@@ -84,6 +84,60 @@ class PetInactivationAndDeletionTest extends TestCase
         $this->assertSame('available', $available->fresh()->status);
     }
 
+    public function test_archived_available_pet_cannot_be_deleted(): void
+    {
+        $pet = $this->pet();
+        $pet->forceFill(['archived_at' => now(), 'inactivation_reason' => 'Inativado anteriormente'])->save();
+        $admin = User::factory()->create(['role' => 'admin']);
+
+        $this->actingAs($admin)
+            ->delete(route('admin.pets.destroy', $pet), ['confirmation_name' => 'Luna'])
+            ->assertSessionHasErrors('pet');
+
+        $this->assertModelExists($pet);
+        $this->assertNotNull($pet->fresh()->archived_at);
+    }
+
+    public function test_non_available_archived_pet_cannot_be_restored(): void
+    {
+        $pet = $this->pet();
+        $pet->forceFill(['archived_at' => now(), 'inactivation_reason' => 'Registro legado', 'status' => 'adopted'])->save();
+
+        $this->actingAs(User::factory()->create(['role' => 'admin']))
+            ->patch(route('admin.pets.restore', $pet))
+            ->assertSessionHasErrors('pet');
+
+        $this->assertNotNull($pet->fresh()->archived_at);
+    }
+
+    public function test_pet_with_any_request_history_cannot_be_deleted(): void
+    {
+        $pet = $this->pet();
+        $request = Adoption::create(['pet_id' => $pet->id, 'user_id' => User::factory()->create()->id, 'message' => 'Pedido anterior que deve continuar no histórico.', 'status' => 'rejected']);
+
+        $this->actingAs(User::factory()->create(['role' => 'admin']))
+            ->delete(route('admin.pets.destroy', $pet), ['confirmation_name' => 'Luna'])
+            ->assertSessionHasErrors('pet');
+
+        $this->assertModelExists($pet);
+        $this->assertModelExists($request);
+    }
+
+    public function test_management_list_hides_delete_for_archived_pets_and_pets_with_history(): void
+    {
+        $archived = $this->pet();
+        $archived->forceFill(['archived_at' => now(), 'inactivation_reason' => 'Indisponível'])->save();
+        $withHistory = $this->pet();
+        $withHistory->update(['name' => 'Toby']);
+        Adoption::create(['pet_id' => $withHistory->id, 'user_id' => User::factory()->create()->id, 'message' => 'Pedido anterior que não deve sumir.', 'status' => 'cancelled']);
+
+        $response = $this->actingAs(User::factory()->create(['role' => 'admin']))->get(route('admin.pets'));
+
+        $response->assertOk()
+            ->assertDontSee('delete-'.$archived->id)
+            ->assertDontSee('delete-'.$withHistory->id);
+    }
+
     public function test_wrong_confirmation_does_not_delete_pet(): void
     {
         $pet = $this->pet();
@@ -100,7 +154,6 @@ class PetInactivationAndDeletionTest extends TestCase
         Storage::disk('public')->put('pets/video.mp4', 'video');
         $pet->media()->create(['type' => 'photo', 'path' => 'pets/photo.jpg']);
         $pet->media()->create(['type' => 'video', 'path' => 'pets/video.mp4']);
-        Adoption::create(['pet_id' => $pet->id, 'user_id' => User::factory()->create()->id, 'message' => 'Pedido anterior', 'status' => 'approved']);
         $admin = User::factory()->create(['role' => 'admin']);
         $this->actingAs($admin)->delete(route('admin.pets.destroy', $pet), ['confirmation_name' => 'Luna'])->assertRedirectToRoute('admin.pets');
         $this->assertModelMissing($pet);

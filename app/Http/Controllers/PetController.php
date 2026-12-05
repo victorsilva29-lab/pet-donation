@@ -77,7 +77,7 @@ class PetController extends Controller
             'arquivo' => 'nullable|string|in:active,archived,all',
         ]);
         try {
-            $pets = Pet::with(['photos', 'videos'])
+            $pets = Pet::with(['photos', 'videos'])->withCount('adoptions')
                 ->when(($filters['arquivo'] ?? 'active') === 'active', fn ($query) => $query->whereNull('archived_at'))
                 ->when(($filters['arquivo'] ?? 'active') === 'archived', fn ($query) => $query->whereNotNull('archived_at'))
                 ->when($filters['nome'] ?? null, fn ($query, $value) => $query->where('name', 'like', "%{$value}%"))
@@ -201,6 +201,9 @@ class PetController extends Controller
             if (! $pet->archived_at) {
                 return;
             }
+            if ($pet->status !== 'available') {
+                throw ValidationException::withMessages(['pet' => 'Somente pets com status disponível podem ser reativados.']);
+            }
             $pet->forceFill(['archived_at' => null, 'inactivation_reason' => null])->save();
             AuditLog::record('pet_restored', 'pet', $pet->id, $pet->name);
         });
@@ -218,12 +221,14 @@ class PetController extends Controller
             if ($request->input('confirmation_name') !== $pet->name) {
                 throw ValidationException::withMessages(['confirmation_name' => 'Digite exatamente o nome do pet para confirmar a exclusão.']);
             }
-            if ($pet->status !== 'available') {
-                throw ValidationException::withMessages(['pet' => 'Somente pets com status disponível podem ser excluídos.']);
+            if ($pet->archived_at || $pet->status !== 'available') {
+                throw ValidationException::withMessages(['pet' => 'Somente pets ativos com status disponível podem ser excluídos.']);
+            }
+            if ($pet->adoptions()->exists()) {
+                throw ValidationException::withMessages(['pet' => 'Este pet possui histórico de solicitações. Inative-o para preservar os registros.']);
             }
             $paths = $pet->media()->pluck('path')->all();
             AuditLog::record('pet_deleted', 'pet', $pet->id, $pet->name);
-            $pet->adoptions()->delete();
             $pet->media()->delete();
             $pet->delete();
 
@@ -231,7 +236,7 @@ class PetController extends Controller
         });
         Storage::disk('public')->delete($paths);
 
-        return redirect()->route('admin.pets')->with('mensagem', 'Pet, mídias e pedidos vinculados excluídos definitivamente.');
+        return redirect()->route('admin.pets')->with('mensagem', 'Pet e mídias excluídos definitivamente.');
     }
 
     public function deleteMedia(string $mediaId): RedirectResponse
@@ -275,6 +280,14 @@ class PetController extends Controller
                     throw ValidationException::withMessages(['photos' => 'O pet pode ter no máximo 10 fotos no total.']);
                 }
                 $pet->fill($data)->save();
+                if ($pet->status === 'unavailable') {
+                    $pet->adoptions()->where('status', 'pending')->update([
+                        'status' => 'cancelled',
+                        'finalized_at' => now(),
+                        'admin_note' => 'Solicitação cancelada porque o pet foi marcado como indisponível pela ONG.',
+                        'updated_at' => now(),
+                    ]);
+                }
                 foreach ($request->file('photos', []) as $photo) {
                     $path = $photo->store('pets/fotos', 'public');
                     if ($path === false) {

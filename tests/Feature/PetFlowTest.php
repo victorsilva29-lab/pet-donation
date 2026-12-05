@@ -2,6 +2,7 @@
 
 namespace Tests\Feature;
 
+use App\Models\Adoption;
 use App\Models\OrganizationSetting;
 use App\Models\Pet;
 use App\Models\PetMedia;
@@ -123,6 +124,27 @@ class PetFlowTest extends TestCase
         $this->assertSame('unavailable', $pet->fresh()->status);
         $this->assertModelExists($video);
         $this->assertDatabaseHas('audit_logs', ['actor_id' => $admin->id, 'action' => 'pet_updated', 'subject_id' => $pet->id, 'subject_label' => 'Lua']);
+    }
+
+    public function test_marking_pet_unavailable_cancels_pending_requests_with_reason(): void
+    {
+        $pet = Pet::create($this->data() + ['status' => 'available']);
+        $adoption = Adoption::create([
+            'pet_id' => $pet->id,
+            'user_id' => User::factory()->create()->id,
+            'message' => 'Tenho espaço e disponibilidade para cuidar.',
+            'status' => 'pending',
+        ]);
+
+        $this->actingAs(User::factory()->create(['role' => 'admin']))
+            ->put("/admin/pets/{$pet->id}", array_replace($this->data(), ['status' => 'unavailable']))
+            ->assertRedirectToRoute('admin.pets')
+            ->assertSessionHasNoErrors();
+
+        $this->assertSame('unavailable', $pet->fresh()->status);
+        $this->assertSame('cancelled', $adoption->fresh()->status);
+        $this->assertSame('Cancelada pela ONG', $adoption->fresh()->statusLabel());
+        $this->assertSame('Solicitação cancelada porque o pet foi marcado como indisponível pela ONG.', $adoption->fresh()->admin_note);
     }
 
     public function test_replacement_video_removes_previous_file(): void
