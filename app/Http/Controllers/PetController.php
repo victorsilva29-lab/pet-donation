@@ -182,8 +182,8 @@ class PetController extends Controller
             if ($pet->archived_at) {
                 return;
             }
-            if ($pet->adoptions()->where('status', 'reserved')->exists()) {
-                throw ValidationException::withMessages(['pet' => 'Resolva a reserva aprovada antes de inativar este pet.']);
+            if ($pet->status !== 'available') {
+                throw ValidationException::withMessages(['pet' => 'Somente pets com status disponível podem ser inativados.']);
             }
             $pet->forceFill(['archived_at' => now(), 'inactivation_reason' => $data['inactivation_reason']])->save();
             $pet->adoptions()->where('status', 'pending')->update(['status' => 'cancelled', 'finalized_at' => now(), 'admin_note' => 'Solicitação cancelada porque o pet foi inativado pela ONG.', 'updated_at' => now()]);
@@ -217,6 +217,9 @@ class PetController extends Controller
             $pet = Pet::lockForUpdate()->findOrFail($petId);
             if ($request->input('confirmation_name') !== $pet->name) {
                 throw ValidationException::withMessages(['confirmation_name' => 'Digite exatamente o nome do pet para confirmar a exclusão.']);
+            }
+            if ($pet->status !== 'available') {
+                throw ValidationException::withMessages(['pet' => 'Somente pets com status disponível podem ser excluídos.']);
             }
             $paths = $pet->media()->pluck('path')->all();
             AuditLog::record('pet_deleted', 'pet', $pet->id, $pet->name);

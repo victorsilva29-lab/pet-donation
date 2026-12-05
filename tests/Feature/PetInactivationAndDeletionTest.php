@@ -7,6 +7,7 @@ use App\Models\Pet;
 use App\Models\User;
 use Illuminate\Foundation\Testing\LazilyRefreshDatabase;
 use Illuminate\Support\Facades\Storage;
+use PHPUnit\Framework\Attributes\TestWith;
 use Tests\TestCase;
 
 class PetInactivationAndDeletionTest extends TestCase
@@ -31,6 +32,56 @@ class PetInactivationAndDeletionTest extends TestCase
         $this->actingAs(User::factory()->create())->patch(route('admin.pets.deactivate', $pet), ['inactivation_reason' => 'Falecimento'])->assertForbidden();
         $this->delete(route('admin.pets.destroy', $pet), ['confirmation_name' => 'Luna'])->assertForbidden();
         $this->assertModelExists($pet);
+    }
+
+    #[TestWith(['reserved'])]
+    #[TestWith(['adopted'])]
+    #[TestWith(['unavailable'])]
+    public function test_only_available_pets_can_be_inactivated(string $status): void
+    {
+        $pet = $this->pet();
+        $pet->update(['status' => $status]);
+
+        $this->actingAs(User::factory()->create(['role' => 'admin']))
+            ->patch(route('admin.pets.deactivate', $pet), ['inactivation_reason' => 'Não está mais disponível'])
+            ->assertSessionHasErrors('pet');
+
+        $this->assertNull($pet->fresh()->archived_at);
+        $this->assertSame($status, $pet->fresh()->status);
+    }
+
+    #[TestWith(['reserved'])]
+    #[TestWith(['adopted'])]
+    #[TestWith(['unavailable'])]
+    public function test_only_available_pets_can_be_deleted(string $status): void
+    {
+        $pet = $this->pet();
+        $pet->update(['status' => $status]);
+
+        $this->actingAs(User::factory()->create(['role' => 'admin']))
+            ->delete(route('admin.pets.destroy', $pet), ['confirmation_name' => 'Luna'])
+            ->assertSessionHasErrors('pet');
+
+        $this->assertModelExists($pet);
+        $this->assertDatabaseCount('audit_logs', 0);
+    }
+
+    public function test_management_list_hides_inactivation_and_deletion_for_non_available_pets(): void
+    {
+        $available = $this->pet();
+        $adopted = $this->pet();
+        $adopted->update(['name' => 'Toby', 'status' => 'adopted']);
+
+        $this->actingAs(User::factory()->create(['role' => 'admin']))
+            ->get(route('admin.pets'))
+            ->assertSee('Inativar pet')
+            ->assertSee('Excluir definitivamente')
+            ->assertSee('Luna')
+            ->assertSee('Toby')
+            ->assertDontSee('reason-'.$adopted->id)
+            ->assertDontSee('delete-'.$adopted->id);
+
+        $this->assertSame('available', $available->fresh()->status);
     }
 
     public function test_wrong_confirmation_does_not_delete_pet(): void
