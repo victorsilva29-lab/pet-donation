@@ -134,6 +134,45 @@ class AuthFlowTest extends TestCase
         $this->assertGuest();
     }
 
+    public function test_admin_entry_displays_a_separate_login_page_to_guests(): void
+    {
+        $this->get('/admin')->assertOk()
+            ->assertSee('Acesso administrativo')
+            ->assertSee(route('admin.login.store'), false)
+            ->assertSee('Entre com uma conta de administrador ativa.');
+    }
+
+    public function test_dedicated_admin_login_accepts_only_active_admin_accounts(): void
+    {
+        $admin = User::factory()->create(['role' => 'admin']);
+
+        $this->post(route('admin.login.store'), ['email' => $admin->email, 'password' => 'password'])
+            ->assertRedirectToRoute('admin.dashboard')->assertSessionHasNoErrors();
+
+        $this->assertAuthenticatedAs($admin);
+        $this->get('/admin')->assertOk()->assertSee('Painel administrativo');
+    }
+
+    public function test_dedicated_admin_login_rejects_regular_users(): void
+    {
+        $user = User::factory()->create();
+
+        $this->post(route('admin.login.store'), ['email' => $user->email, 'password' => 'password'])
+            ->assertSessionHasErrors(['email' => 'E-mail ou senha administrativos incorretos.']);
+
+        $this->assertGuest();
+    }
+
+    public function test_dedicated_admin_login_rejects_deactivated_admin_accounts(): void
+    {
+        $admin = User::factory()->create(['role' => 'admin', 'is_active' => false]);
+
+        $this->post(route('admin.login.store'), ['email' => $admin->email, 'password' => 'password'])
+            ->assertSessionHasErrors(['email' => 'E-mail ou senha administrativos incorretos.']);
+
+        $this->assertGuest();
+    }
+
     public function test_logout_ends_the_session(): void
     {
         $this->actingAs(User::factory()->create())->post('/logout')->assertRedirectToRoute('home');

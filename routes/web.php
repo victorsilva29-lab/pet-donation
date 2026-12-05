@@ -1,7 +1,6 @@
 <?php
 
 use App\Http\Controllers\AdminActivityController;
-use App\Http\Controllers\AdminDashboardController;
 use App\Http\Controllers\AdminUserController;
 use App\Http\Controllers\AdoptionController;
 use App\Http\Controllers\AuthController;
@@ -36,6 +35,9 @@ Route::view('/privacidade', 'privacy')->name('privacy');
 
 Route::get('/pets', [PetController::class, 'index'])->name('pets.index');
 Route::get('/pets/{pet}', [PetController::class, 'show'])->name('pets.show');
+
+Route::get('/admin', [AuthController::class, 'adminEntry'])->name('admin.dashboard');
+Route::post('/admin/login', [AuthController::class, 'adminLogin'])->middleware('throttle:10,1')->name('admin.login.store');
 
 Route::get('/login', [AuthController::class, 'showLogin'])->name('login');
 Route::post('/login', [AuthController::class, 'login'])->middleware('throttle:10,1')->name('login.store');
@@ -113,7 +115,6 @@ Route::middleware('auth')->group(function () {
 });
 
 Route::prefix('admin')->name('admin.')->middleware('auth')->group(function () {
-    Route::get('/', [AdminDashboardController::class, 'index'])->name('dashboard');
     Route::get('/pets', [PetController::class, 'adminIndex'])->name('pets');
     Route::get('/pets/novo', [PetController::class, 'create'])->name('pets.create');
     Route::post('/pets', [PetController::class, 'store'])->name('pets.store');

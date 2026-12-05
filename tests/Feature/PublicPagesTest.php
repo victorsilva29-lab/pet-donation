@@ -46,7 +46,6 @@ class PublicPagesTest extends TestCase
         $this->actingAs(User::factory()->create())->get($url)->assertForbidden();
     }
 
-    #[TestWith(['/admin'])]
     #[TestWith(['/admin/pets'])]
     #[TestWith(['/minhas-solicitacoes'])]
     public function test_private_pages_redirect_guests(string $url): void

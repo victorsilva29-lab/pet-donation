@@ -4,12 +4,56 @@ namespace App\Http\Controllers;
 
 use App\Models\Pet;
 use App\Models\User;
+use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Hash;
+use Illuminate\View\View;
 
 class AuthController extends Controller
 {
+    public function adminEntry(Request $request): View|RedirectResponse
+    {
+        if (! $request->user()) {
+            return view('auth.admin-login');
+        }
+
+        abort_unless($request->user()->role === 'admin' && $request->user()->is_active, 403, 'Esta área é exclusiva dos administradores ativos.');
+
+        return app(AdminDashboardController::class)->index($request);
+    }
+
+    public function adminLogin(Request $request): RedirectResponse
+    {
+        if ($request->user()) {
+            abort_unless($request->user()->role === 'admin' && $request->user()->is_active, 403, 'Esta área é exclusiva dos administradores ativos.');
+
+            return redirect()->route('admin.dashboard');
+        }
+
+        try {
+            $request->merge(['email' => mb_strtolower(trim((string) $request->input('email')))]);
+            $credentials = $request->validate(['email' => 'required|email', 'password' => 'required|string'], [
+                'email.required' => 'Informe seu e-mail administrativo.',
+                'email.email' => 'Informe um e-mail válido.',
+                'password.required' => 'Informe sua senha.',
+                'password.string' => 'Informe uma senha válida.',
+            ]);
+
+            if (! Auth::attempt($credentials + ['role' => 'admin', 'is_active' => true])) {
+                return back()->withErrors(['email' => 'E-mail ou senha administrativos incorretos.'])->onlyInput('email');
+            }
+
+            $request->session()->regenerate();
+
+            return redirect()->route('admin.dashboard');
+        } catch (\PDOException $e) {
+            report($e);
+
+            return back()->withInput($request->only('email'))->with('erro_banco', $this->databaseMessage());
+        }
+    }
+
     public function showLogin(Request $request)
     {
         $data = $request->validate(['pet' => 'nullable|integer|min:1']);
