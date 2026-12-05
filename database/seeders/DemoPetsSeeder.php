@@ -18,7 +18,7 @@ class DemoPetsSeeder extends Seeder
         ];
         $ages = ['2 anos', '1 ano', '3 anos', '10 meses', '4 anos', '8 meses', '2 anos', '1 ano', '5 anos', '6 meses'];
         $dogSizes = ['Médio', 'Grande', 'Médio', 'Pequeno', 'Pequeno', 'Pequeno', 'Grande', 'Grande', 'Médio', 'Pequeno'];
-        $description = 'Cadastro de demonstração para testar o sistema; não representa um animal real disponível para adoção. Foto de referência do Unsplash. Vídeo curto de apresentação criado a partir da foto. Localização fictícia.';
+        $description = 'Cadastro de demonstração para testar o sistema; não representa um animal real disponível para adoção. Foto de referência do Unsplash. Vídeo curto de apresentação criado a partir da foto.';
         $disk = Storage::disk('public');
         foreach ($groups as $prefix => $group) {
             foreach (range(1, 10) as $number) {
@@ -42,7 +42,7 @@ class DemoPetsSeeder extends Seeder
                         'age' => $ages[$index],
                         'size' => $prefix === 'cat' ? 'Pequeno' : $dogSizes[$index],
                         'sex' => in_array($name, ['Mia', 'Nina', 'Luna', 'Mel', 'Nala', 'Amora', 'Lola', 'Pipoca', 'Bela'], true) ? 'Fêmea' : 'Macho',
-                        'status' => 'available', 'city' => 'Palmas', 'state' => 'TO', 'address' => 'Endereço fictício de demonstração, 100, Centro',
+                        'status' => 'available',
                     ]);
                     $pet->media()->firstOrCreate(['type' => 'photo', 'path' => "pets/demo/{$key}.jpg"], ['is_cover' => true]);
                     $pet->media()->firstOrCreate(['type' => 'video', 'path' => "pets/demo/{$key}.mp4"], ['is_cover' => false]);

@@ -25,7 +25,7 @@ class DemoPetsSeederTest extends TestCase
         }
     }
 
-    public function test_creates_ten_cats_and_ten_dogs_with_photo_video_and_location(): void
+    public function test_creates_ten_cats_and_ten_dogs_with_photo_and_video(): void
     {
         $this->prepareMedia();
 
@@ -36,7 +36,6 @@ class DemoPetsSeederTest extends TestCase
         $this->assertSame(10, Pet::where('species', 'Cachorro')->count());
         foreach (Pet::with(['photos', 'videos'])->get() as $pet) {
             $this->assertSame('available', $pet->status);
-            $this->assertTrue($pet->hasLocation());
             $this->assertStringContainsString('(Demo)', $pet->name);
             $this->assertCount(1, $pet->photos);
             $this->assertCount(1, $pet->videos);

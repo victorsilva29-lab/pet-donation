@@ -3,6 +3,7 @@
 namespace Tests\Feature;
 
 use App\Models\Adoption;
+use App\Models\OrganizationSetting;
 use App\Models\Pet;
 use App\Models\User;
 use Illuminate\Foundation\Testing\LazilyRefreshDatabase;
@@ -81,6 +82,7 @@ class AdoptionFlowTest extends TestCase
 
     public function test_approval_marks_pet_adopted_and_rejects_competing_requests(): void
     {
+        OrganizationSetting::create(['phone' => '(63) 99999-0000', 'map_url' => 'https://maps.app.goo.gl/ong']);
         $pet = $this->pet();
         $chosen = $this->adoption($pet, 'reserved');
         $other = $this->adoption($pet);
@@ -95,6 +97,7 @@ class AdoptionFlowTest extends TestCase
         $this->assertSame('Esta solicitação foi cancelada porque outra pessoa adotou este pet. Acesse os pets disponíveis e encontre outro companheiro.', $other->fresh()->admin_note);
         $this->assertSame('pending', $unrelated->fresh()->status);
         $this->get('/admin/historico')->assertOk()->assertSee('Adoção concluída')->assertSee('Recusada')->assertSee($chosen->user->email);
+        $this->actingAs($chosen->user)->get('/minhas-solicitacoes')->assertOk()->assertSee('href="https://wa.me/5563999990000?', false)->assertSee('href="https://maps.app.goo.gl/ong"', false);
         $this->actingAs($other->user)->get('/minhas-solicitacoes')->assertOk()->assertSee('outra pessoa adotou este pet')->assertSee(route('pets.index'))->assertSee('Encontre outro companheiro');
     }
 

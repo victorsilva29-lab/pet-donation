@@ -6,6 +6,8 @@ use Illuminate\Database\Eloquent\Model;
 
 class OrganizationSetting extends Model
 {
+    public const STATES = ['AC', 'AL', 'AP', 'AM', 'BA', 'CE', 'DF', 'ES', 'GO', 'MA', 'MT', 'MS', 'MG', 'PA', 'PB', 'PR', 'PE', 'PI', 'RJ', 'RN', 'RS', 'RO', 'RR', 'SC', 'SP', 'SE', 'TO'];
+
     protected $fillable = ['name', 'email', 'phone', 'address', 'address_street', 'address_number', 'address_neighborhood', 'address_complement', 'address_city', 'address_state', 'address_postal_code', 'map_url', 'opening_hours'];
 
     public function hasAddress(): bool
@@ -43,6 +45,25 @@ class OrganizationSetting extends Model
         }
 
         return $this->hasAddress() ? 'https://www.google.com/maps/search/?api=1&query='.rawurlencode($this->mapQuery()) : null;
+    }
+
+    public function locationLabel(): string
+    {
+        return $this->formattedAddress() ?: 'Localização compartilhada pela ONG.';
+    }
+
+    public function whatsappUrl(string $message): ?string
+    {
+        $number = preg_replace('/\D+/', '', (string) $this->phone) ?? '';
+        $length = strlen($number);
+
+        if (in_array($length, [10, 11], true)) {
+            $number = '55'.$number;
+        } elseif (! in_array($length, [12, 13], true) || ! str_starts_with($number, '55')) {
+            return null;
+        }
+
+        return 'https://wa.me/'.$number.'?text='.rawurlencode($message);
     }
 
     public static function current(): self

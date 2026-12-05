@@ -33,7 +33,7 @@
             @if($adocao->reservation_expires_at)
                 <div class="pickup-deadline alert {{ $adocao->status === 'reserved' ? 'alert-success' : 'alert-secondary' }}"><strong>Prazo para retirada:</strong> {{ $adocao->reservation_expires_at->timezone(\App\Models\Adoption::DISPLAY_TIMEZONE)->format('d/m/Y H:i') }} (Brasília).<br><strong>Local de retirada:</strong> {{ $adocao->pickup_location }}</div>
             @else
-                @include('pets.location', ['pet' => $adocao->pet])
+                @include('pets.location', ['organization' => $organization])
             @endif
             @if($adocao->admin_note)<details class="request-notes mb-3"><summary>Observações da equipe</summary><p class="mt-2 mb-0">{{ $adocao->admin_note }}</p></details>@endif
             @if($adocao->isActive() && $adocao->user->role !== 'user')
@@ -41,16 +41,16 @@
             @endif
             @if($adocao->status === 'pending' && $adocao->user->role === 'user')
                 @if($adocao->pet->status === 'available')
-                    @if($adocao->pet->hasLocation())
+                    @if($organization->hasAddress())
                     <form method="POST" action="{{ route('admin.adocoes.update', $adocao) }}" class="border rounded-3 p-3 mt-3">@csrf @method('PATCH')
                         <input type="hidden" name="status" value="reserved">
                         <h3 class="h6">Aprovar e reservar por 7 dias</h3>
-                        <p class="small text-muted mb-2">O local de retirada será o endereço da ONG exibido acima, conforme o cadastro do pet.</p>
+                        <p class="small text-muted mb-2">O local de retirada será o endereço cadastrado para a ONG, exibido acima.</p>
                         <label for="approval-note-{{ $adocao->id }}" class="form-label mt-2">Orientações e horário de atendimento (opcional)</label><input id="approval-note-{{ $adocao->id }}" name="admin_note" class="form-control" maxlength="1000" value="{{ $adocao->admin_note }}">
                         <button class="btn btn-primary mt-3">Aprovar solicitação — reservar por 7 dias</button>
                     </form>
                     @else
-                        <div class="alert alert-warning mt-3">Complete a localização da ONG no cadastro do pet para liberar a aprovação. <a href="{{ route('admin.pets.edit', $adocao->pet) }}" class="alert-link">Completar cadastro de {{ $adocao->pet->name }}</a></div>
+                        <div class="alert alert-warning mt-3">Complete o endereço ou o link do mapa no cadastro da ONG para liberar a aprovação. <a href="{{ route('admin.organization.edit') }}" class="alert-link">Completar cadastro da ONG</a></div>
                     @endif
                 @else
                     <p class="text-muted">Este pet está {{ strtolower($adocao->pet->statusLabel()) }}. A aprovação ficará disponível quando ele estiver livre.</p>

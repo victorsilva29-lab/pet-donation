@@ -3,6 +3,7 @@
 namespace Tests\Feature;
 
 use App\Models\Adoption;
+use App\Models\OrganizationSetting;
 use App\Models\Pet;
 use App\Models\User;
 use Carbon\Carbon;
@@ -16,7 +17,7 @@ class ReservationFlowTest extends TestCase
 
     private function pet(string $status = 'available'): Pet
     {
-        return Pet::create(['name' => 'Luna', 'species' => 'Gato', 'age' => '2 anos', 'size' => 'Médio', 'sex' => 'Fêmea', 'description' => 'Gata carinhosa.', 'status' => $status, 'city' => 'Palmas', 'state' => 'TO', 'address' => 'Rua da ONG, 100']);
+        return Pet::create(['name' => 'Luna', 'species' => 'Gato', 'age' => '2 anos', 'size' => 'Médio', 'sex' => 'Fêmea', 'description' => 'Gata carinhosa.', 'status' => $status]);
     }
 
     private function requestForPet(?Pet $pet = null): Adoption
@@ -26,6 +27,7 @@ class ReservationFlowTest extends TestCase
 
     private function reservation(): Adoption
     {
+        OrganizationSetting::firstOrCreate(['id' => 1], ['address_street' => 'Rua da ONG', 'address_number' => '100', 'address_neighborhood' => 'Centro', 'address_city' => 'Palmas', 'address_state' => 'TO', 'phone' => '(63) 99999-0000', 'map_url' => 'https://maps.app.goo.gl/ong']);
         $adoption = $this->requestForPet($this->pet('reserved'));
         $adoption->update(['status' => 'reserved', 'reserved_at' => now(), 'reservation_expires_at' => now()->addDays(7), 'pickup_location' => 'Rua da ONG, 100 — Palmas/TO']);
 
@@ -39,6 +41,7 @@ class ReservationFlowTest extends TestCase
 
     public function test_approval_reserves_pet_for_seven_days_and_shows_pickup_deadline(): void
     {
+        OrganizationSetting::create(['address_street' => 'Rua da ONG', 'address_number' => '100', 'address_neighborhood' => 'Centro', 'address_city' => 'Palmas', 'address_state' => 'TO', 'phone' => '(63) 99999-0000', 'map_url' => 'https://maps.app.goo.gl/ong']);
         $this->travelTo(Carbon::parse('2026-11-04 15:00:00', 'UTC'));
         $adoption = $this->requestForPet();
 
@@ -49,7 +52,7 @@ class ReservationFlowTest extends TestCase
         $this->assertSame('2026-11-04 15:00:00', $adoption->fresh()->reserved_at->format('Y-m-d H:i:s'));
         $this->assertSame('2026-11-11 15:00:00', $adoption->fresh()->reservation_expires_at->format('Y-m-d H:i:s'));
         $this->assertNull($adoption->fresh()->finalized_at);
-        $this->actingAs($adoption->user)->get('/minhas-solicitacoes')->assertOk()->assertSee('Sua solicitação foi aprovada!')->assertSee('11/11/2026 12:00')->assertSee('Rua da ONG, 100')->assertDontSee('datetime-local');
+        $this->actingAs($adoption->user)->get('/minhas-solicitacoes')->assertOk()->assertSee('Sua solicitação foi aprovada!')->assertSee('11/11/2026 12:00')->assertSee('Rua da ONG, 100')->assertSee('href="https://wa.me/5563999990000?', false)->assertSee('href="https://maps.app.goo.gl/ong"', false)->assertDontSee('datetime-local');
     }
 
     public function test_pending_request_has_no_expiration_before_approval(): void
@@ -234,44 +237,43 @@ class ReservationFlowTest extends TestCase
         $adoption = $this->reservation();
         $pet = $adoption->pet;
 
-        $this->actingAs($this->admin())->put(route('admin.pets.update', $pet), array_replace($pet->only(['name', 'species', 'age', 'size', 'sex', 'description', 'city', 'state', 'address_street', 'address_number', 'address_neighborhood', 'address_complement', 'address_postal_code']), ['address_street' => 'Rua da ONG', 'address_number' => '100', 'address_neighborhood' => 'Centro', 'status' => 'available']))->assertSessionHasErrors('status');
+        $this->actingAs($this->admin())->put(route('admin.pets.update', $pet), array_replace($pet->only(['name', 'species', 'age', 'size', 'sex', 'description']), ['status' => 'available']))->assertSessionHasErrors('status');
 
         $this->assertSame('reserved', $pet->fresh()->status);
     }
 
-    public function test_approval_uses_registered_pet_address_and_ignores_submitted_address(): void
+    public function test_approval_uses_organization_address_and_ignores_pet_location_fields(): void
     {
+        OrganizationSetting::create(['address_street' => 'Rua da ONG', 'address_number' => '100', 'address_neighborhood' => 'Centro', 'address_city' => 'Palmas', 'address_state' => 'TO']);
         $adoption = $this->requestForPet();
 
         $this->actingAs($this->admin())->patch(route('admin.adocoes.update', $adoption), ['status' => 'reserved', 'city' => 'Outro local', 'state' => 'SP', 'address' => 'Endereço alterado indevidamente'])->assertSessionHasNoErrors();
 
-        $this->assertSame('Rua da ONG, 100 — Palmas/TO', $adoption->fresh()->pickup_location);
-        $this->assertSame('Palmas', $adoption->pet->fresh()->city);
-        $this->assertSame('TO', $adoption->pet->fresh()->state);
-        $this->assertSame('Rua da ONG, 100', $adoption->pet->fresh()->address);
+        $this->assertSame('Rua da ONG, 100, Centro, Palmas, TO', $adoption->fresh()->pickup_location);
+        $this->assertNull($adoption->pet->fresh()->city);
+        $this->assertNull($adoption->pet->fresh()->address);
     }
 
     public function test_approval_rejects_missing_pickup_location(): void
     {
         $adoption = $this->requestForPet();
-        $adoption->pet->update(['city' => null, 'state' => null, 'address' => null]);
-
         $this->actingAs($this->admin())->patch(route('admin.adocoes.update', $adoption), ['status' => 'reserved'])->assertSessionHasErrors('adoption');
 
         $this->assertSame('pending', $adoption->fresh()->status);
         $this->assertSame('available', $adoption->pet->fresh()->status);
-        $this->get('/admin/adocoes')->assertOk()->assertSee('Completar cadastro de Luna')->assertDontSee('Aprovar solicitação — reservar por 7 dias');
+        $this->get('/admin/adocoes')->assertOk()->assertSee('Completar cadastro da ONG')->assertDontSee('Aprovar solicitação — reservar por 7 dias');
     }
 
     public function test_admin_request_card_shows_cover_photo_and_read_only_registered_address(): void
     {
+        OrganizationSetting::create(['address_street' => 'Rua da ONG', 'address_number' => '100', 'address_neighborhood' => 'Centro', 'address_city' => 'Palmas', 'address_state' => 'TO']);
         $adoption = $this->requestForPet();
         $adoption->pet->media()->create(['type' => 'photo', 'path' => 'pets/fotos/other.png', 'is_cover' => false]);
         $adoption->pet->media()->create(['type' => 'photo', 'path' => 'pets/fotos/cover.png', 'is_cover' => true]);
 
         $this->actingAs($this->admin())->get('/admin/adocoes')->assertOk()
             ->assertSee('storage/pets/fotos/cover.png')->assertSee('alt="Foto de Luna"', false)
-            ->assertDontSee('storage/pets/fotos/other.png')->assertSee('Rua da ONG, 100')->assertSee('Palmas/TO')
+            ->assertDontSee('storage/pets/fotos/other.png')->assertSee('Rua da ONG, 100')->assertSee('Palmas, TO')
             ->assertDontSee('name="city"', false)->assertDontSee('name="state"', false)->assertDontSee('name="address"', false);
     }
 

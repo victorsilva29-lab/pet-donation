@@ -28,7 +28,7 @@ class PresentationAndArchiveTest extends TestCase
 
     private function pet(array $data = []): Pet
     {
-        return Pet::create(array_replace(['name' => 'Luna', 'species' => 'Gato', 'age' => '2 anos', 'size' => 'Pequeno', 'sex' => 'Fêmea', 'description' => 'Carinhosa.', 'status' => 'available', 'city' => 'Palmas', 'state' => 'TO', 'address' => 'Rua da ONG, 100'], $data));
+        return Pet::create(array_replace(['name' => 'Luna', 'species' => 'Gato', 'age' => '2 anos', 'size' => 'Pequeno', 'sex' => 'Fêmea', 'description' => 'Carinhosa.', 'status' => 'available'], $data));
     }
 
     private function admin(): User

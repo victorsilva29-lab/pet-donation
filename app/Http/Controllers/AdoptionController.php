@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Models\Adoption;
 use App\Models\AuditLog;
+use App\Models\OrganizationSetting;
 use App\Models\Pet;
 use Carbon\Carbon;
 use Illuminate\Database\Eloquent\Builder;
@@ -46,16 +47,18 @@ class AdoptionController extends Controller
     {
         abort_unless($request->user()->role === 'user', 403, 'Esta área é exclusiva dos adotantes.');
         $adocoes = $this->filteredAdoptions($request, userId: $request->user()->id);
+        $organization = OrganizationSetting::current();
 
-        return view('user.adocoes', compact('adocoes'));
+        return view('user.adocoes', compact('adocoes', 'organization'));
     }
 
     public function adminIndex(Request $request): View
     {
         $this->checkAdmin();
         $adocoes = $this->filteredAdoptions($request);
+        $organization = OrganizationSetting::current();
 
-        return view('admin.adocoes', compact('adocoes'));
+        return view('admin.adocoes', compact('adocoes', 'organization'));
     }
 
     public function update(Request $request, string $adoptionId): RedirectResponse
@@ -81,16 +84,17 @@ class AdoptionController extends Controller
                     $changes['admin_note'] = $data['admin_note'];
                 }
                 if ($data['status'] === 'reserved') {
+                    $organization = OrganizationSetting::current();
                     if ($adoption->status !== 'pending' || ($pet->archived_at || $pet->status !== 'available') || Adoption::where('pet_id', $pet->id)->where('status', 'reserved')->exists()) {
                         throw ValidationException::withMessages(['adoption' => 'Este pet já está reservado ou não está disponível para aprovação.']);
                     }
-                    if (! $pet->hasLocation()) {
-                        throw ValidationException::withMessages(['adoption' => 'Complete a cidade, o estado e o endereço da ONG no cadastro do pet antes de aprovar a solicitação.']);
+                    if (! $organization->hasAddress()) {
+                        throw ValidationException::withMessages(['adoption' => 'Complete o endereço ou o link do mapa no cadastro da ONG antes de aprovar a solicitação.']);
                     }
                     $pet->update(['status' => 'reserved']);
                     $changes['reserved_at'] = now();
                     $changes['reservation_expires_at'] = now()->addDays(7);
-                    $changes['pickup_location'] = $pet->locationLabel();
+                    $changes['pickup_location'] = $organization->locationLabel();
                 } elseif ($data['status'] === 'approved') {
                     if ($adoption->status !== 'reserved' || $pet->status !== 'reserved' || ! $adoption->reservation_expires_at || $adoption->reservation_expires_at->lessThanOrEqualTo(now())) {
                         throw ValidationException::withMessages(['adoption' => 'A retirada exige uma reserva aprovada e dentro do prazo de 7 dias.']);

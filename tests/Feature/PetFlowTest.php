@@ -2,6 +2,7 @@
 
 namespace Tests\Feature;
 
+use App\Models\OrganizationSetting;
 use App\Models\Pet;
 use App\Models\PetMedia;
 use App\Models\User;
@@ -19,7 +20,7 @@ class PetFlowTest extends TestCase
 
     private function data(): array
     {
-        return ['name' => 'Luna', 'species' => 'Gato', 'age' => '2 anos', 'size' => 'Pequeno', 'sex' => 'Fêmea', 'description' => 'Uma gata muito carinhosa.', 'city' => 'São Paulo', 'state' => 'SP', 'address_street' => 'Rua das Flores', 'address_number' => '100', 'address_neighborhood' => 'Centro', 'address_complement' => 'Casa 2', 'address_postal_code' => '01234-567'];
+        return ['name' => 'Luna', 'species' => 'Gato', 'age' => '2 anos', 'size' => 'Pequeno', 'sex' => 'Fêmea', 'description' => 'Uma gata muito carinhosa.'];
     }
 
     private function photo(): UploadedFile
@@ -38,23 +39,20 @@ class PetFlowTest extends TestCase
         $pet = Pet::firstOrFail();
         $this->assertDatabaseHas('audit_logs', ['actor_id' => $admin->id, 'action' => 'pet_created', 'subject_id' => $pet->id, 'subject_label' => $pet->name]);
         $this->assertSame('available', $pet->status);
-        $this->assertSame('São Paulo', $pet->city);
-        $this->assertSame('SP', $pet->state);
-        $this->assertSame('Rua das Flores, 100, Casa 2, Centro, CEP 01234-567', $pet->formattedAddress());
-        $this->assertSame('01234-567', $pet->address_postal_code);
+        $this->assertNull($pet->city);
+        $this->assertNull($pet->address_street);
         $this->assertSame(1, $pet->photos()->count());
         $this->assertSame(1, $pet->videos()->count());
         foreach ($pet->media as $media) {
             Storage::disk('public')->assertExists($media->path);
         }
-        $this->get("/pets/{$pet->id}")->assertOk()->assertSee('Luna')->assertSee('storage/'.$pet->photos->first()->path)
-            ->assertSee(rawurlencode('Rua das Flores, 100, Casa 2, Centro, CEP 01234-567, São Paulo, SP, Brasil'));
+        $this->get("/pets/{$pet->id}")->assertOk()->assertSee('Luna')->assertSee('storage/'.$pet->photos->first()->path);
     }
 
     public function test_creation_requires_pet_details(): void
     {
         $this->actingAs(User::factory()->create(['role' => 'admin']))->post('/admin/pets', [])
-            ->assertSessionHasErrors(['name', 'species', 'age', 'size', 'sex', 'description', 'address_street', 'address_number', 'address_neighborhood', 'city', 'state']);
+            ->assertSessionHasErrors(['name', 'species', 'age', 'size', 'sex', 'description', 'photos']);
 
         $this->assertDatabaseCount('pets', 0);
     }
@@ -71,25 +69,33 @@ class PetFlowTest extends TestCase
         $this->get(route('pets.show', $pet))->assertOk()->assertSee('Luna')->assertDontSee('<video', false);
     }
 
-    public function test_pet_page_uses_google_maps_shared_link_when_it_is_configured(): void
+    public function test_pet_page_uses_organization_map_link(): void
     {
         $mapUrl = 'https://maps.app.goo.gl/ponto-da-ong';
+        OrganizationSetting::create(['map_url' => $mapUrl]);
 
-        $this->actingAs(User::factory()->create(['role' => 'admin']))->post('/admin/pets', $this->data() + ['map_url' => $mapUrl])
+        $this->actingAs(User::factory()->create(['role' => 'admin']))->post('/admin/pets', $this->data() + ['photos' => [$this->photo()]])
             ->assertRedirectToRoute('admin.pets')->assertSessionHasNoErrors();
-
         $pet = Pet::firstOrFail();
 
-        $this->assertSame($mapUrl, $pet->map_url);
         $this->get(route('pets.show', $pet))->assertOk()->assertSee('href="'.$mapUrl.'"', false)->assertDontSee('maps/search');
     }
 
-    public function test_pet_rejects_map_links_outside_google_maps(): void
+    public function test_creation_requires_at_least_one_photo(): void
     {
-        $this->actingAs(User::factory()->create(['role' => 'admin']))->post('/admin/pets', $this->data() + ['map_url' => 'https://example.com/localizacao'])
-            ->assertSessionHasErrors('map_url');
+        $this->actingAs(User::factory()->create(['role' => 'admin']))->post('/admin/pets', $this->data())->assertSessionHasErrors('photos');
 
         $this->assertDatabaseCount('pets', 0);
+    }
+
+    public function test_pet_form_uses_organization_location_and_requires_a_photo(): void
+    {
+        $response = $this->actingAs(User::factory()->create(['role' => 'admin']))->get(route('admin.pets.create'))->assertOk();
+
+        $this->assertMatchesRegularExpression('/<input(?=[^>]*name="photos\[\]")(?=[^>]*required)[^>]*>/', $response->getContent());
+        $response->assertDontSee('name="address_street"', false)
+            ->assertDontSee('name="map_url"', false)
+            ->assertDontSee('name="city"', false);
     }
 
     public function test_creation_rejects_invalid_upload_and_more_than_ten_photos(): void
@@ -215,7 +221,7 @@ class PetFlowTest extends TestCase
         $disk->shouldReceive('putFileAs')->once()->andReturn(false);
         Storage::shouldReceive('disk')->with('public')->andReturn($disk);
 
-        $this->actingAs(User::factory()->create(['role' => 'admin']))->post('/admin/pets', $this->data() + ['video' => UploadedFile::fake()->create('luna.mp4', 100, 'video/mp4')])->assertSessionHasErrors('media');
+        $this->actingAs(User::factory()->create(['role' => 'admin']))->post('/admin/pets', $this->data() + ['photos' => [$this->photo()], 'video' => UploadedFile::fake()->create('luna.mp4', 100, 'video/mp4')])->assertSessionHasErrors('media');
 
         $this->assertDatabaseCount('pets', 0);
         $this->assertDatabaseCount('pet_media', 0);

@@ -4,7 +4,6 @@ namespace App\Http\Controllers;
 
 use App\Models\AuditLog;
 use App\Models\OrganizationSetting;
-use App\Models\Pet;
 use App\Rules\GoogleMapsUrl;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -34,7 +33,7 @@ class OrganizationController extends Controller
             'phone' => ['nullable', 'string', 'max:40', 'regex:/^[0-9+() .-]+$/'],
             'address_street' => 'nullable|string|max:180', 'address_number' => 'nullable|string|max:30',
             'address_neighborhood' => 'nullable|string|max:120', 'address_complement' => 'nullable|string|max:120',
-            'address_city' => 'nullable|string|max:120', 'address_state' => ['nullable', 'string', Rule::in(Pet::STATES)],
+            'address_city' => 'nullable|string|max:120', 'address_state' => ['nullable', 'string', Rule::in(OrganizationSetting::STATES)],
             'address_postal_code' => ['nullable', 'string', 'max:9', 'regex:/^\\d{5}-?\\d{3}$/'],
             'map_url' => ['nullable', 'url', 'max:2048', new GoogleMapsUrl],
             'opening_hours' => 'nullable|string|max:500',

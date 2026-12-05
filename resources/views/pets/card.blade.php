@@ -6,7 +6,7 @@
     </a>
     <div class="pet-card-content">
         <div class="d-flex justify-content-between align-items-start gap-2"><h2 class="h4 mb-0">{{ $pet->name }}</h2><span class="pet-tag">{{ $pet->species }}</span></div>
-        <p class="text-muted small mb-3">{{ $pet->city }}@if($pet->state) · {{ $pet->state }}@endif</p>
+        <p class="text-muted small mb-3">Localização da ONG</p>
         <div class="pet-card-tags"><span>{{ $pet->age }}</span><span>{{ $pet->size }}</span><span>{{ $pet->sex }}</span></div>
         @if($catalog ?? false)
             <div class="catalog-card-actions"><a href="{{ route('pets.show', $pet) }}" class="btn btn-outline-primary">Ver detalhes</a>@if($pet->status === 'available' && (!auth()->check() || auth()->user()->role === 'user'))<a href="{{ route('pets.show', $pet) }}#adoption-request" class="btn btn-primary">Quero adotar</a>@endif</div>

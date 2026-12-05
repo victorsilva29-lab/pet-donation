@@ -25,13 +25,32 @@
                 <div class="alert alert-success"><strong>Sua solicitação foi aprovada!</strong> O pet está reservado para você. Compareça à ONG até <strong>{{ $adocao->reservation_expires_at?->timezone(\App\Models\Adoption::DISPLAY_TIMEZONE)->format('d/m/Y H:i') }}</strong> (horário de Brasília), durante o horário de atendimento, para conhecer e retirar o pet.<br><strong>Endereço:</strong> {{ $adocao->pickup_location }}<br>Sem a retirada dentro de 7 dias, a solicitação será cancelada automaticamente.</div>
             @elseif($adocao->status === 'pending')
                 <div class="alert alert-info">Sua solicitação foi enviada e está em análise. O prazo de 7 dias começa somente após a aprovação do administrador.</div>
-                @include('pets.location', ['pet' => $adocao->pet])
+                @include('pets.location', ['organization' => $organization])
             @elseif($adocao->status === 'expired')
                 <div class="alert alert-warning">O prazo de 7 dias terminou sem a retirada. Sua solicitação foi cancelada automaticamente. Você pode enviar um novo pedido se o pet estiver disponível.</div>
             @elseif($adocao->status === 'approved')
                 <div class="alert alert-success">A retirada foi confirmada e a adoção foi concluída.</div>
             @elseif($adocao->status === 'cancelled' && str_contains((string) $adocao->admin_note, 'outra pessoa adotou este pet'))
                 <div class="alert alert-info">Esta solicitação foi cancelada porque outra pessoa adotou este pet. Encontre outro companheiro entre os <a href="{{ route('pets.index') }}" class="alert-link">pets disponíveis para adoção</a>.</div>
+            @endif
+            @if(in_array($adocao->status, ['reserved', 'approved'], true))
+                @php($whatsappUrl = $organization->whatsappUrl('Olá, tenho uma dúvida sobre a adoção do pet '.$adocao->pet->name.'.'))
+                @if($whatsappUrl || $organization->mapUrl())
+                    <div class="d-flex flex-wrap gap-2 my-3" aria-label="Contato e localização da ONG">
+                        @if($whatsappUrl)
+                            <a href="{{ $whatsappUrl }}" target="_blank" rel="noopener noreferrer" class="btn btn-success" aria-label="Conversar com a ONG pelo WhatsApp">
+                                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 11.5a8.5 8.5 0 0 1-12.4 7.6L4 20l.9-3.4A8.5 8.5 0 1 1 20 11.5Z"/><path d="M9 8.5c.2-.4.4-.4.7-.4h.5c.2 0 .4 0 .5.4l.7 1.6c.1.2.1.4 0 .6l-.5.7c-.2.2.4 1.4 1.6 2.2.3.2.5.2.7 0l.8-1c.2-.2.4-.2.7-.1l1.5.7c.3.2.4.3.4.5 0 .3-.2 1.2-.8 1.6-.5.5-1.3.8-2 .7-1-.1-2.1-.6-3.2-1.5-1.1-.9-2-2.1-2.4-3.1-.4-1.1-.2-2.2.3-2.7Z"/></svg>
+                                WhatsApp da ONG
+                            </a>
+                        @endif
+                        @if($organization->mapUrl())
+                            <a href="{{ $organization->mapUrl() }}" target="_blank" rel="noopener noreferrer" class="btn btn-outline-primary">
+                                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 10c0 5-8 12-8 12S4 15 4 10a8 8 0 1 1 16 0Z"/><circle cx="12" cy="10" r="2.5"/></svg>
+                                Ver localização no mapa
+                            </a>
+                        @endif
+                    </div>
+                @endif
             @endif
             @if($adocao->admin_note)<p>Observação da equipe: {{ $adocao->admin_note }}</p>@endif
             <small class="text-muted">Enviada em {{ $adocao->created_at->timezone(\App\Models\Adoption::DISPLAY_TIMEZONE)->format('d/m/Y H:i') }}</small>

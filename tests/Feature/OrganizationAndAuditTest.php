@@ -22,7 +22,7 @@ class OrganizationAndAuditTest extends TestCase
 
     private function pet(): Pet
     {
-        return Pet::create(['name' => 'Luna', 'species' => 'Gato', 'age' => '2 anos', 'size' => 'Pequeno', 'sex' => 'Fêmea', 'description' => 'Carinhosa.', 'status' => 'available', 'city' => 'Palmas', 'state' => 'TO', 'address' => 'Rua do Pet, 100']);
+        return Pet::create(['name' => 'Luna', 'species' => 'Gato', 'age' => '2 anos', 'size' => 'Pequeno', 'sex' => 'Fêmea', 'description' => 'Carinhosa.', 'status' => 'available']);
     }
 
     public function test_admin_configures_public_ong_contact_without_changing_mail_sender(): void
@@ -87,6 +87,7 @@ class OrganizationAndAuditTest extends TestCase
 
     public function test_approval_and_pickup_record_actor_without_password_or_private_message(): void
     {
+        OrganizationSetting::create(['address_street' => 'Rua da ONG', 'address_number' => '50', 'address_city' => 'Palmas', 'address_state' => 'TO']);
         $pet = $this->pet();
         $request = Adoption::create(['pet_id' => $pet->id, 'user_id' => User::factory()->create()->id, 'message' => 'Mensagem privada do interessado.', 'status' => 'pending']);
         $admin = $this->admin();

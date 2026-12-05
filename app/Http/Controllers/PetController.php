@@ -3,16 +3,15 @@
 namespace App\Http\Controllers;
 
 use App\Models\AuditLog;
+use App\Models\OrganizationSetting;
 use App\Models\Pet;
 use App\Models\PetMedia;
-use App\Rules\GoogleMapsUrl;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Pagination\LengthAwarePaginator;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
-use Illuminate\Validation\Rule;
 use Illuminate\Validation\ValidationException;
 use Illuminate\View\View;
 use League\Flysystem\FilesystemException;
@@ -62,7 +61,9 @@ class PetController extends Controller
             return redirect()->route('pets.index');
         }
 
-        return view('pets.show', compact('pet'));
+        $organization = OrganizationSetting::current();
+
+        return view('pets.show', compact('pet', 'organization'));
     }
 
     public function adminIndex(Request $request): View
@@ -107,25 +108,12 @@ class PetController extends Controller
                 'name' => 'required|string|max:120', 'species' => 'required|string|max:50',
                 'age' => 'required|string|max:50', 'size' => 'required|in:Pequeno,Médio,Grande',
                 'sex' => 'required|in:Macho,Fêmea,Não informado', 'description' => 'required|string|max:3000',
-                'photos' => 'nullable|array|max:10', 'photos.*' => 'image|mimes:jpg,jpeg,png,webp|max:20480',
+                'photos' => 'required|array|min:1|max:10', 'photos.*' => 'image|mimes:jpg,jpeg,png,webp|max:20480',
                 'video' => 'nullable|file|mimes:mp4,mov,webm|max:512000',
-                'city' => 'required|string|max:120',
-                'state' => ['required', 'string', Rule::in(Pet::STATES)],
-                'address_street' => 'required|string|max:180',
-                'address_number' => 'required|string|max:30',
-                'address_neighborhood' => 'required|string|max:120',
-                'address_complement' => 'nullable|string|max:120',
-                'address_postal_code' => ['nullable', 'string', 'max:9', 'regex:/^\\d{5}-?\\d{3}$/'],
-                'map_url' => ['nullable', 'url', 'max:2048', new GoogleMapsUrl],
             ], [
                 'photos.max' => 'Você pode enviar no máximo 10 fotos.',
-                'city.required' => 'Informe a cidade da ONG.',
-                'state.required' => 'Selecione o estado da ONG.',
-                'state.in' => 'Selecione um estado brasileiro válido.',
-                'address_street.required' => 'Informe o nome da rua ou avenida da ONG.',
-                'address_number.required' => 'Informe o número ou indique que o local não tem número.',
-                'address_neighborhood.required' => 'Informe o bairro da ONG.',
-                'address_postal_code.regex' => 'Informe um CEP válido.',
+                'photos.required' => 'Envie ao menos uma foto do pet.',
+                'photos.min' => 'Envie ao menos uma foto do pet.',
             ]);
             $this->savePet(new Pet, collect($data)->except(['photos', 'video'])->all() + ['status' => 'available'], $request);
 
@@ -167,22 +155,9 @@ class PetController extends Controller
                 'status' => 'required|in:available,reserved,adopted,unavailable',
                 'photos' => 'nullable|array|max:10', 'photos.*' => 'image|mimes:jpg,jpeg,png,webp|max:20480',
                 'video' => 'nullable|file|mimes:mp4,mov,webm|max:512000',
-                'city' => 'required|string|max:120',
-                'state' => ['required', 'string', Rule::in(Pet::STATES)],
-                'address_street' => 'required|string|max:180',
-                'address_number' => 'required|string|max:30',
-                'address_neighborhood' => 'required|string|max:120',
-                'address_complement' => 'nullable|string|max:120',
-                'address_postal_code' => ['nullable', 'string', 'max:9', 'regex:/^\\d{5}-?\\d{3}$/'],
-                'map_url' => ['nullable', 'url', 'max:2048', new GoogleMapsUrl],
             ], [
-                'city.required' => 'Informe a cidade da ONG.',
-                'state.required' => 'Selecione o estado da ONG.',
-                'state.in' => 'Selecione um estado brasileiro válido.',
-                'address_street.required' => 'Informe o nome da rua ou avenida da ONG.',
-                'address_number.required' => 'Informe o número ou indique que o local não tem número.',
-                'address_neighborhood.required' => 'Informe o bairro da ONG.',
-                'address_postal_code.regex' => 'Informe um CEP válido.',
+                'photos.required' => 'Envie ao menos uma foto do pet.',
+                'photos.min' => 'Envie ao menos uma foto do pet.',
             ]);
             $this->savePet($pet, collect($data)->except(['photos', 'video'])->all(), $request);
 

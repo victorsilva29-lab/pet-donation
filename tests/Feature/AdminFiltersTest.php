@@ -3,6 +3,7 @@
 namespace Tests\Feature;
 
 use App\Models\Adoption;
+use App\Models\OrganizationSetting;
 use App\Models\Pet;
 use App\Models\User;
 use Illuminate\Foundation\Testing\LazilyRefreshDatabase;
@@ -15,7 +16,7 @@ class AdminFiltersTest extends TestCase
 
     private function pet(array $attributes = []): Pet
     {
-        return Pet::create(array_replace(['name' => 'Luna', 'species' => 'Gato', 'age' => '2 anos', 'size' => 'Médio', 'sex' => 'Fêmea', 'description' => 'Uma gata carinhosa.', 'status' => 'available', 'city' => 'São Paulo', 'state' => 'SP', 'address' => 'Rua da ONG, 100'], $attributes));
+        return Pet::create(array_replace(['name' => 'Luna', 'species' => 'Gato', 'age' => '2 anos', 'size' => 'Médio', 'sex' => 'Fêmea', 'description' => 'Uma gata carinhosa.', 'status' => 'available'], $attributes));
     }
 
     private function adoption(string $status, string $name = 'Ana Silva', string $species = 'Gato', string $date = '2026-11-04 15:00:00'): Adoption
@@ -124,8 +125,9 @@ class AdminFiltersTest extends TestCase
         $this->actingAs($this->admin())->get('/admin/pets?nome[]=Luna&tipo[]=Gato&porte=invalid')->assertSessionHasErrors(['nome', 'tipo', 'porte']);
     }
 
-    public function test_pet_location_is_visible_in_public_details(): void
+    public function test_public_pet_details_use_organization_location(): void
     {
+        OrganizationSetting::create(['address_street' => 'Rua da ONG', 'address_number' => '100', 'address_city' => 'São Paulo', 'address_state' => 'SP']);
         $pet = $this->pet();
 
         $this->get(route('pets.show', $pet))->assertOk()->assertSee('São Paulo')->assertSee('SP')->assertSee('Rua da ONG, 100')->assertSee('retirar o pet');

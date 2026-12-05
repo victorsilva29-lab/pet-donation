@@ -15,7 +15,7 @@ class SexFiltersAndPermissionsTest extends TestCase
 
     private function pet(string $sex = 'Fêmea', array $attributes = []): Pet
     {
-        return Pet::create(array_replace(['name' => 'Luna', 'species' => 'Gato', 'age' => '2 anos', 'size' => 'Pequeno', 'sex' => $sex, 'description' => 'Uma gata carinhosa.', 'status' => 'available', 'city' => 'Palmas', 'state' => 'TO', 'address' => 'Rua da ONG, 100'], $attributes));
+        return Pet::create(array_replace(['name' => 'Luna', 'species' => 'Gato', 'age' => '2 anos', 'size' => 'Pequeno', 'sex' => $sex, 'description' => 'Uma gata carinhosa.', 'status' => 'available'], $attributes));
     }
 
     private function adoption(User $user, Pet $pet, string $status = 'pending'): Adoption
