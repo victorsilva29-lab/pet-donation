@@ -19,9 +19,9 @@
             <p class="profile-description">{{ $pet->description }}</p>
             <div class="profile-status"><div><svg class="profile-icon" aria-hidden="true"><use href="#pd-heart"/></svg><strong>Situação</strong><span class="profile-status-badge {{ $pet->status === 'available' && !$pet->archived_at ? 'is-available' : '' }}">{{ $pet->statusLabel() }}</span></div><div><svg class="profile-icon" aria-hidden="true"><use href="#pd-calendar"/></svg><strong>Reserva após aprovação</strong><span>7 dias para retirada</span></div></div>
             <section class="profile-location" aria-labelledby="profile-location-title"><div><h2 id="profile-location-title"><svg class="profile-icon" aria-hidden="true"><use href="#pd-building"/></svg>Localização da ONG</h2>
-                @if($pet->hasLocation())<p class="profile-city">{{ $pet->city }} — {{ $pet->state }}</p><p>{{ $pet->address }}</p>
+                @if($pet->hasLocation())@if($pet->city && $pet->state)<p class="profile-city">{{ $pet->city }} — {{ $pet->state }}</p>@endif @if($pet->formattedAddress())<p>{{ $pet->formattedAddress() }}</p>@else<p>Localização compartilhada pela ONG.</p>@endif
                 @else<p>Localização ainda não informada no cadastro do pet.</p>@endif</div>
-                @if($pet->hasLocation())<a class="btn btn-outline-primary" href="https://www.google.com/maps/search/?api=1&amp;query={{ rawurlencode($pet->address.', '.$pet->city.' - '.$pet->state) }}">Ver no mapa</a>@endif
+                @if($pet->mapUrl())<a class="btn btn-outline-primary" href="{{ $pet->mapUrl() }}">Ver no mapa</a>@endif
             </section>
             @if(auth()->check() && auth()->user()->role === 'admin')
                 <div class="profile-adoption-info"><h2>Área da administração</h2><p>Você está acessando como administrador. Pedidos de adoção são exclusivos das contas de usuário.</p></div>

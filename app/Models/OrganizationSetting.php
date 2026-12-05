@@ -6,7 +6,44 @@ use Illuminate\Database\Eloquent\Model;
 
 class OrganizationSetting extends Model
 {
-    protected $fillable = ['name', 'email', 'phone', 'address', 'opening_hours'];
+    protected $fillable = ['name', 'email', 'phone', 'address', 'address_street', 'address_number', 'address_neighborhood', 'address_complement', 'address_city', 'address_state', 'address_postal_code', 'map_url', 'opening_hours'];
+
+    public function hasAddress(): bool
+    {
+        if (filled($this->map_url)) {
+            return true;
+        }
+
+        $hasStructuredAddress = filled($this->address_street) || filled($this->address_number) || filled($this->address_city) || filled($this->address_state);
+
+        if ($hasStructuredAddress) {
+            return filled($this->address_street) && filled($this->address_city) && filled($this->address_state);
+        }
+
+        return filled($this->address);
+    }
+
+    public function formattedAddress(): string
+    {
+        $street = implode(', ', array_filter([$this->address_street, $this->address_number], fn ($part): bool => filled($part)));
+        $parts = array_filter([$street, $this->address_complement, $this->address_neighborhood, $this->address_city, $this->address_state, $this->address_postal_code], fn ($part): bool => filled($part));
+
+        return $parts ? implode(', ', $parts) : (string) ($this->address ?? '');
+    }
+
+    public function mapQuery(): string
+    {
+        return implode(', ', array_filter([$this->formattedAddress(), 'Brasil'], fn ($part): bool => filled($part)));
+    }
+
+    public function mapUrl(): ?string
+    {
+        if (filled($this->map_url)) {
+            return $this->map_url;
+        }
+
+        return $this->hasAddress() ? 'https://www.google.com/maps/search/?api=1&query='.rawurlencode($this->mapQuery()) : null;
+    }
 
     public static function current(): self
     {

@@ -30,10 +30,12 @@ class OrganizationAndAuditTest extends TestCase
         $admin = $this->admin();
         $sender = config('mail.from.address');
 
-        $this->actingAs($admin)->put(route('admin.organization.update'), ['name' => 'ONG Exemplo', 'email' => 'contato@example.test', 'phone' => '(63) 99999-0000', 'address' => 'Rua da ONG, 50', 'opening_hours' => 'Segunda a sexta, 9h às 17h'])->assertSessionHasNoErrors();
+        $mapUrl = 'https://maps.app.goo.gl/local-da-ong';
+        $this->actingAs($admin)->put(route('admin.organization.update'), ['name' => 'ONG Exemplo', 'email' => 'contato@example.test', 'phone' => '(63) 99999-0000', 'address_street' => 'Rua da ONG', 'address_number' => '50', 'address_neighborhood' => 'Centro', 'address_city' => 'Palmas', 'address_state' => 'TO', 'address_postal_code' => '77000-000', 'map_url' => $mapUrl, 'opening_hours' => 'Segunda a sexta, 9h às 17h'])->assertSessionHasNoErrors();
 
-        $this->get('/contato')->assertOk()->assertSee('ONG Exemplo')->assertSee('contato@example.test')->assertSee('(63) 99999-0000')->assertSee('9h às 17h');
+        $this->get('/contato')->assertOk()->assertSee('ONG Exemplo')->assertSee('contato@example.test')->assertSee('(63) 99999-0000')->assertSee('9h às 17h')->assertSee('Rua da ONG, 50, Centro, Palmas, TO, 77000-000')->assertSee('href="'.$mapUrl.'"', false);
         $this->assertDatabaseCount('organization_settings', 1);
+        $this->assertDatabaseHas('organization_settings', ['address_street' => 'Rua da ONG', 'address_number' => '50', 'address_city' => 'Palmas', 'address_state' => 'TO', 'map_url' => $mapUrl]);
         $this->assertSame($sender, config('mail.from.address'));
         $this->assertDatabaseHas('audit_logs', ['actor_id' => $admin->id, 'action' => 'organization_updated']);
     }
@@ -50,7 +52,7 @@ class OrganizationAndAuditTest extends TestCase
 
     public function test_invalid_public_contact_is_not_saved(): void
     {
-        $this->actingAs($this->admin())->put(route('admin.organization.update'), ['name' => 'ONG', 'email' => 'invalid', 'phone' => '<script>'])->assertSessionHasErrors(['email', 'phone']);
+        $this->actingAs($this->admin())->put(route('admin.organization.update'), ['name' => 'ONG', 'email' => 'invalid', 'phone' => '<script>', 'map_url' => 'https://example.com/localizacao'])->assertSessionHasErrors(['email', 'phone', 'map_url']);
 
         $this->assertDatabaseCount('organization_settings', 0);
     }

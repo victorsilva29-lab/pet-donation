@@ -234,7 +234,7 @@ class ReservationFlowTest extends TestCase
         $adoption = $this->reservation();
         $pet = $adoption->pet;
 
-        $this->actingAs($this->admin())->put(route('admin.pets.update', $pet), $pet->only(['name', 'species', 'age', 'size', 'sex', 'description', 'city', 'state', 'address']) + ['status' => 'available'])->assertSessionHasErrors('status');
+        $this->actingAs($this->admin())->put(route('admin.pets.update', $pet), array_replace($pet->only(['name', 'species', 'age', 'size', 'sex', 'description', 'city', 'state', 'address_street', 'address_number', 'address_neighborhood', 'address_complement', 'address_postal_code']), ['address_street' => 'Rua da ONG', 'address_number' => '100', 'address_neighborhood' => 'Centro', 'status' => 'available']))->assertSessionHasErrors('status');
 
         $this->assertSame('reserved', $pet->fresh()->status);
     }

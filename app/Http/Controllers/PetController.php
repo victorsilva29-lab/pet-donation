@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Models\AuditLog;
 use App\Models\Pet;
 use App\Models\PetMedia;
+use App\Rules\GoogleMapsUrl;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -110,13 +111,21 @@ class PetController extends Controller
                 'video' => 'nullable|file|mimes:mp4,mov,webm|max:512000',
                 'city' => 'required|string|max:120',
                 'state' => ['required', 'string', Rule::in(Pet::STATES)],
-                'address' => 'required|string|max:255',
+                'address_street' => 'required|string|max:180',
+                'address_number' => 'required|string|max:30',
+                'address_neighborhood' => 'required|string|max:120',
+                'address_complement' => 'nullable|string|max:120',
+                'address_postal_code' => ['nullable', 'string', 'max:9', 'regex:/^\\d{5}-?\\d{3}$/'],
+                'map_url' => ['nullable', 'url', 'max:2048', new GoogleMapsUrl],
             ], [
                 'photos.max' => 'Você pode enviar no máximo 10 fotos.',
                 'city.required' => 'Informe a cidade da ONG.',
                 'state.required' => 'Selecione o estado da ONG.',
                 'state.in' => 'Selecione um estado brasileiro válido.',
-                'address.required' => 'Informe o endereço completo da ONG.',
+                'address_street.required' => 'Informe o nome da rua ou avenida da ONG.',
+                'address_number.required' => 'Informe o número ou indique que o local não tem número.',
+                'address_neighborhood.required' => 'Informe o bairro da ONG.',
+                'address_postal_code.regex' => 'Informe um CEP válido.',
             ]);
             $this->savePet(new Pet, collect($data)->except(['photos', 'video'])->all() + ['status' => 'available'], $request);
 
@@ -160,12 +169,20 @@ class PetController extends Controller
                 'video' => 'nullable|file|mimes:mp4,mov,webm|max:512000',
                 'city' => 'required|string|max:120',
                 'state' => ['required', 'string', Rule::in(Pet::STATES)],
-                'address' => 'required|string|max:255',
+                'address_street' => 'required|string|max:180',
+                'address_number' => 'required|string|max:30',
+                'address_neighborhood' => 'required|string|max:120',
+                'address_complement' => 'nullable|string|max:120',
+                'address_postal_code' => ['nullable', 'string', 'max:9', 'regex:/^\\d{5}-?\\d{3}$/'],
+                'map_url' => ['nullable', 'url', 'max:2048', new GoogleMapsUrl],
             ], [
                 'city.required' => 'Informe a cidade da ONG.',
                 'state.required' => 'Selecione o estado da ONG.',
                 'state.in' => 'Selecione um estado brasileiro válido.',
-                'address.required' => 'Informe o endereço completo da ONG.',
+                'address_street.required' => 'Informe o nome da rua ou avenida da ONG.',
+                'address_number.required' => 'Informe o número ou indique que o local não tem número.',
+                'address_neighborhood.required' => 'Informe o bairro da ONG.',
+                'address_postal_code.regex' => 'Informe um CEP válido.',
             ]);
             $this->savePet($pet, collect($data)->except(['photos', 'video'])->all(), $request);
 

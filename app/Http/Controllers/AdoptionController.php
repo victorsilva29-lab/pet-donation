@@ -90,7 +90,7 @@ class AdoptionController extends Controller
                     $pet->update(['status' => 'reserved']);
                     $changes['reserved_at'] = now();
                     $changes['reservation_expires_at'] = now()->addDays(7);
-                    $changes['pickup_location'] = $pet->address.' — '.$pet->city.'/'.$pet->state;
+                    $changes['pickup_location'] = $pet->locationLabel();
                 } elseif ($data['status'] === 'approved') {
                     if ($adoption->status !== 'reserved' || $pet->status !== 'reserved' || ! $adoption->reservation_expires_at || $adoption->reservation_expires_at->lessThanOrEqualTo(now())) {
                         throw ValidationException::withMessages(['adoption' => 'A retirada exige uma reserva aprovada e dentro do prazo de 7 dias.']);
