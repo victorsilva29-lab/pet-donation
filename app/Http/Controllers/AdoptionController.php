@@ -6,6 +6,7 @@ use App\Models\Adoption;
 use App\Models\AuditLog;
 use App\Models\OrganizationSetting;
 use App\Models\Pet;
+use App\Services\AdoptionStatusNotificationService;
 use Carbon\Carbon;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Relations\HasMany;
@@ -24,7 +25,7 @@ class AdoptionController extends Controller
         abort_unless($request->user()->role === 'user', 403, 'Administradores não podem solicitar adoções.');
         try {
             $data = $request->validate(['message' => 'required|string|min:20|max:2000']);
-            DB::transaction(function () use ($petId, $data): void {
+            $adoption = DB::transaction(function () use ($petId, $data): Adoption {
                 $pet = Pet::lockForUpdate()->findOrFail($petId);
                 if ($pet->archived_at || $pet->status !== 'available') {
                     throw ValidationException::withMessages(['pet' => 'Este pet não está disponível para novas solicitações.']);
@@ -32,8 +33,10 @@ class AdoptionController extends Controller
                 if (Adoption::where('user_id', auth()->id())->where('pet_id', $pet->id)->whereIn('status', Adoption::ACTIVE_STATUSES)->exists()) {
                     throw ValidationException::withMessages(['pet' => 'Você já possui uma solicitação em andamento para este pet.']);
                 }
-                Adoption::create(['user_id' => auth()->id(), 'pet_id' => $pet->id, 'message' => $data['message'], 'status' => 'pending']);
+
+                return Adoption::create(['user_id' => auth()->id(), 'pet_id' => $pet->id, 'message' => $data['message'], 'status' => 'pending']);
             });
+            app(AdoptionStatusNotificationService::class)->send($adoption);
 
             return redirect()->route('user.adocoes')->with('mensagem', 'Sua solicitação foi enviada! Se aprovada pelo administrador, você terá 7 dias para comparecer à ONG e retirar o pet, durante o horário de atendimento.');
         } catch (\PDOException $e) {
@@ -69,7 +72,8 @@ class AdoptionController extends Controller
                 'status' => 'required|in:reserved,approved,rejected,cancelled',
                 'admin_note' => 'nullable|string|max:1000',
             ]);
-            DB::transaction(function () use ($request, $adoptionId, $data): void {
+            $changedAdoptions = DB::transaction(function () use ($request, $adoptionId, $data): array {
+                $changedAdoptions = [];
                 $adoption = Adoption::findOrFail($adoptionId);
                 $pet = Pet::lockForUpdate()->findOrFail($adoption->pet_id);
                 $adoption = Adoption::lockForUpdate()->findOrFail($adoptionId);
@@ -106,9 +110,15 @@ class AdoptionController extends Controller
                     $changes['terms_signed_at'] = now();
                     $changes['delivered_at'] = now();
                     $pet->update(['status' => 'adopted']);
-                    Adoption::where('pet_id', $pet->id)->where('id', '!=', $adoption->id)->whereIn('status', Adoption::ACTIVE_STATUSES)->update([
-                        'status' => 'cancelled', 'admin_note' => 'Esta solicitação foi cancelada porque outra pessoa adotou este pet. Acesse os pets disponíveis e encontre outro companheiro.', 'finalized_at' => now(), 'updated_at' => now(),
-                    ]);
+                    $otherAdoptions = Adoption::where('pet_id', $pet->id)->where('id', '!=', $adoption->id)->whereIn('status', Adoption::ACTIVE_STATUSES)->get();
+                    foreach ($otherAdoptions as $otherAdoption) {
+                        $otherAdoption->update([
+                            'status' => 'cancelled',
+                            'admin_note' => 'Esta solicitação foi cancelada porque outra pessoa adotou este pet. Acesse os pets disponíveis e encontre outro companheiro.',
+                            'finalized_at' => now(),
+                        ]);
+                        $changedAdoptions[] = $otherAdoption;
+                    }
                 }
                 if (in_array($data['status'], Adoption::FINAL_STATUSES, true)) {
                     $changes['finalized_at'] = now();
@@ -122,7 +132,13 @@ class AdoptionController extends Controller
                 if (in_array($data['status'], ['rejected', 'cancelled'], true)) {
                     Adoption::releasePet($pet);
                 }
+                $changedAdoptions[] = $adoption;
+
+                return $changedAdoptions;
             });
+            foreach ($changedAdoptions as $changedAdoption) {
+                app(AdoptionStatusNotificationService::class)->send($changedAdoption);
+            }
 
             return back()->with('mensagem', $data['status'] === 'reserved' ? 'Solicitação aprovada! O pet ficará reservado por 7 dias para a retirada.' : 'Solicitação atualizada.');
         } catch (\PDOException $e) {
@@ -136,7 +152,7 @@ class AdoptionController extends Controller
     {
         abort_unless($request->user()->role === 'user', 403, 'Esta área é exclusiva dos adotantes.');
         try {
-            DB::transaction(function () use ($request, $adoptionId): void {
+            $adoption = DB::transaction(function () use ($request, $adoptionId): Adoption {
                 $adoption = Adoption::where('user_id', $request->user()->id)->findOrFail($adoptionId);
                 $pet = Pet::lockForUpdate()->findOrFail($adoption->pet_id);
                 $adoption = Adoption::where('user_id', $request->user()->id)->lockForUpdate()->findOrFail($adoptionId);
@@ -145,7 +161,10 @@ class AdoptionController extends Controller
                 }
                 $adoption->update(['status' => 'cancelled', 'admin_note' => 'Desistência solicitada pelo usuário.', 'finalized_at' => now()]);
                 Adoption::releasePet($pet);
+
+                return $adoption;
             });
+            app(AdoptionStatusNotificationService::class)->send($adoption);
 
             return back()->with('mensagem', 'Sua desistência foi registrada.');
         } catch (\PDOException $e) {

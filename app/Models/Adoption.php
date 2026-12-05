@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Services\AdoptionStatusNotificationService;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Support\Facades\DB;
@@ -70,17 +71,21 @@ class Adoption extends Model
         self::where('status', 'reserved')->where('reservation_expires_at', '<=', now())
             ->chunkById(100, function ($reservations) use (&$expired): void {
                 foreach ($reservations as $candidate) {
-                    $expired += DB::transaction(function () use ($candidate): int {
+                    $expiredAdoption = DB::transaction(function () use ($candidate): ?self {
                         $pet = Pet::lockForUpdate()->find($candidate->pet_id);
                         $reservation = self::lockForUpdate()->find($candidate->id);
                         if (! $pet || ! $reservation || $reservation->status !== 'reserved' || ! $reservation->reservation_expires_at || $reservation->reservation_expires_at->isFuture()) {
-                            return 0;
+                            return null;
                         }
                         $reservation->update(['status' => 'expired', 'finalized_at' => $reservation->reservation_expires_at, 'admin_note' => 'Reserva cancelada automaticamente: prazo de 7 dias encerrado sem a retirada do pet.']);
                         self::releasePet($pet);
 
-                        return 1;
+                        return $reservation;
                     }, 3);
+                    if ($expiredAdoption) {
+                        app(AdoptionStatusNotificationService::class)->send($expiredAdoption);
+                        $expired++;
+                    }
                 }
             });
 

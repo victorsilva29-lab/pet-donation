@@ -6,6 +6,7 @@ use App\Models\AuditLog;
 use App\Models\OrganizationSetting;
 use App\Models\Pet;
 use App\Models\PetMedia;
+use App\Services\AdoptionStatusNotificationService;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -179,18 +180,26 @@ class PetController extends Controller
     {
         $this->checkAdmin();
         $data = $request->validate(['inactivation_reason' => 'required|string|min:3|max:1000']);
-        DB::transaction(function () use ($petId, $data): void {
+        $cancelledAdoptions = DB::transaction(function () use ($petId, $data): array {
             $pet = Pet::lockForUpdate()->findOrFail($petId);
             if ($pet->archived_at) {
-                return;
+                return [];
             }
             if ($pet->status !== 'available') {
                 throw ValidationException::withMessages(['pet' => 'Somente pets com status disponível podem ser inativados.']);
             }
             $pet->forceFill(['archived_at' => now(), 'inactivation_reason' => $data['inactivation_reason']])->save();
-            $pet->adoptions()->where('status', 'pending')->update(['status' => 'cancelled', 'finalized_at' => now(), 'admin_note' => 'Solicitação cancelada porque o pet foi inativado pela ONG.', 'updated_at' => now()]);
+            $cancelled = $pet->adoptions()->where('status', 'pending')->get();
+            foreach ($cancelled as $adoption) {
+                $adoption->update(['status' => 'cancelled', 'finalized_at' => now(), 'admin_note' => 'Solicitação cancelada porque o pet foi inativado pela ONG.']);
+            }
             AuditLog::record('pet_deactivated', 'pet', $pet->id, $pet->name);
+
+            return $cancelled->all();
         });
+        foreach ($cancelledAdoptions as $adoption) {
+            app(AdoptionStatusNotificationService::class)->send($adoption);
+        }
 
         return redirect()->route('admin.pets')->with('mensagem', 'Pet inativado. As fotos e o histórico foram preservados.');
     }
@@ -263,7 +272,8 @@ class PetController extends Controller
         $newPaths = [];
         $oldPaths = [];
         try {
-            DB::transaction(function () use ($pet, $data, $request, &$newPaths, &$oldPaths): void {
+            $cancelledAdoptions = DB::transaction(function () use ($pet, $data, $request, &$newPaths, &$oldPaths): array {
+                $cancelledAdoptions = [];
                 $action = $pet->exists ? 'pet_updated' : 'pet_created';
                 if ($pet->exists) {
                     $pet = Pet::lockForUpdate()->findOrFail($pet->id);
@@ -283,12 +293,14 @@ class PetController extends Controller
                 }
                 $pet->fill($data)->save();
                 if ($pet->status === 'unavailable') {
-                    $pet->adoptions()->where('status', 'pending')->update([
-                        'status' => 'cancelled',
-                        'finalized_at' => now(),
-                        'admin_note' => 'Solicitação cancelada porque o pet foi marcado como indisponível pela ONG.',
-                        'updated_at' => now(),
-                    ]);
+                    $cancelledAdoptions = $pet->adoptions()->where('status', 'pending')->get()->all();
+                    foreach ($cancelledAdoptions as $adoption) {
+                        $adoption->update([
+                            'status' => 'cancelled',
+                            'finalized_at' => now(),
+                            'admin_note' => 'Solicitação cancelada porque o pet foi marcado como indisponível pela ONG.',
+                        ]);
+                    }
                 }
                 foreach ($request->file('photos', []) as $photo) {
                     $path = $photo->store('pets/fotos', 'public');
@@ -309,6 +321,8 @@ class PetController extends Controller
                     $pet->media()->create(['type' => 'video', 'path' => $path, 'is_cover' => false]);
                 }
                 AuditLog::record($action, 'pet', $pet->id, $pet->name);
+
+                return $cancelledAdoptions;
             });
         } catch (Throwable $e) {
             foreach ($newPaths as $path) {
@@ -318,6 +332,9 @@ class PetController extends Controller
         }
         foreach ($oldPaths as $path) {
             Storage::disk('public')->delete($path);
+        }
+        foreach ($cancelledAdoptions as $adoption) {
+            app(AdoptionStatusNotificationService::class)->send($adoption);
         }
     }
 
