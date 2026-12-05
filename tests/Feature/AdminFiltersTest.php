@@ -127,7 +127,7 @@ class AdminFiltersTest extends TestCase
         $this->pet(['name' => 'Luna cachorro', 'species' => 'Cachorro']);
         $this->pet(['name' => 'Mimi']);
 
-        $this->actingAs($this->admin())->get('/admin/pets?'.http_build_query(['nome' => 'Luna', 'tipo' => 'Gato', 'porte' => 'Médio']))
+        $this->actingAs($this->admin())->get('/admin/pets?'.http_build_query(['arquivo' => 'active', 'nome' => 'Luna', 'tipo' => 'Gato', 'porte' => 'Médio']))
             ->assertOk()->assertViewHas('pets', fn ($rows) => $rows->modelKeys() === [$matching->id])->assertSee('Luna cadastrada')->assertDontSee('Luna grande')->assertDontSee('Luna cachorro');
     }
 
@@ -136,6 +136,32 @@ class AdminFiltersTest extends TestCase
         $this->pet();
 
         $this->actingAs($this->admin())->get('/admin/pets?nome=Inexistente')->assertOk()->assertViewHas('pets', fn ($rows) => $rows->isEmpty());
+    }
+
+    public function test_admin_pet_list_defaults_to_available_and_can_filter_adopted_pets(): void
+    {
+        $available = $this->pet(['name' => 'Luna']);
+        $adopted = $this->pet(['name' => 'Toby', 'status' => 'adopted']);
+        $this->pet(['name' => 'Rex', 'status' => 'reserved']);
+        $inactive = $this->pet(['name' => 'Mimi']);
+        $inactive->forceFill(['archived_at' => now(), 'inactivation_reason' => 'Indisponibilidade temporária'])->save();
+        $admin = $this->admin();
+
+        $this->actingAs($admin)->get('/admin/pets')
+            ->assertOk()
+            ->assertViewHas('pets', fn ($rows) => $rows->modelKeys() === [$available->id])
+            ->assertSee('Pets disponíveis')
+            ->assertDontSee('Toby');
+
+        $this->get('/admin/pets?arquivo=adopted')
+            ->assertOk()
+            ->assertViewHas('pets', fn ($rows) => $rows->modelKeys() === [$adopted->id])
+            ->assertSee('Toby')
+            ->assertDontSee('Luna');
+
+        $this->get('/admin/pets?arquivo=active')
+            ->assertOk()
+            ->assertViewHas('pets', fn ($rows) => $rows->count() === 3);
     }
 
     public function test_malformed_admin_pet_filters_are_rejected(): void

@@ -74,12 +74,14 @@ class PetController extends Controller
             'tipo' => 'nullable|string|in:Cachorro,Gato,Outro',
             'porte' => 'nullable|string|in:Pequeno,Médio,Grande',
             'sexo' => 'nullable|string|in:Macho,Fêmea',
-            'arquivo' => 'nullable|string|in:active,archived,all',
+            'arquivo' => 'nullable|string|in:available,adopted,active,archived,all',
         ]);
         try {
             $pets = Pet::with(['photos', 'videos'])->withCount('adoptions')
-                ->when(($filters['arquivo'] ?? 'active') === 'active', fn ($query) => $query->whereNull('archived_at'))
-                ->when(($filters['arquivo'] ?? 'active') === 'archived', fn ($query) => $query->whereNotNull('archived_at'))
+                ->when(($filters['arquivo'] ?? 'available') === 'available', fn ($query) => $query->whereNull('archived_at')->where('status', 'available'))
+                ->when(($filters['arquivo'] ?? 'available') === 'adopted', fn ($query) => $query->whereNull('archived_at')->where('status', 'adopted'))
+                ->when(($filters['arquivo'] ?? 'available') === 'active', fn ($query) => $query->whereNull('archived_at'))
+                ->when(($filters['arquivo'] ?? 'available') === 'archived', fn ($query) => $query->whereNotNull('archived_at'))
                 ->when($filters['nome'] ?? null, fn ($query, $value) => $query->where('name', 'like', "%{$value}%"))
                 ->when($filters['tipo'] ?? null, fn ($query, $value) => $query->where('species', $value))
                 ->when($filters['porte'] ?? null, fn ($query, $value) => $query->where('size', $value))

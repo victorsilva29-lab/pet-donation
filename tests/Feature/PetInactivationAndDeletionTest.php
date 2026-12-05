@@ -73,7 +73,7 @@ class PetInactivationAndDeletionTest extends TestCase
         $adopted->update(['name' => 'Toby', 'status' => 'adopted']);
 
         $this->actingAs(User::factory()->create(['role' => 'admin']))
-            ->get(route('admin.pets'))
+            ->get(route('admin.pets', ['arquivo' => 'active']))
             ->assertSee('Inativar pet')
             ->assertSee('Excluir definitivamente')
             ->assertSee('Luna')
