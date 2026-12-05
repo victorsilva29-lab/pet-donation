@@ -2,6 +2,10 @@
 
 Sistema web para divulgar animais, receber solicitações de adoção e acompanhar a análise, a reserva e a retirada dos pets pela ONG.
 
+## Objetivo
+
+O projeto aproxima pessoas interessadas em adotar de uma ONG, centralizando a divulgação dos animais, o envio e a análise das solicitações e o acompanhamento do prazo de retirada. A área administrativa organiza os cadastros e mantém o histórico das decisões.
+
 Este guia explica como preparar uma máquina de desenvolvimento, executar o sistema localmente, criar o primeiro administrador, configurar os e-mails e localizar cada parte do código. Os exemplos de instalação pressupõem um banco novo. Se você recebeu dados existentes, preserve o `.env`, o banco e as mídias antes de começar.
 
 ## Sumário
@@ -21,7 +25,9 @@ Este guia explica como preparar uma máquina de desenvolvimento, executar o sist
 13. [Atualizações e backups](#13-atualizações-e-backups)
 14. [Problemas comuns](#14-problemas-comuns)
 15. [Docker e publicação](#15-docker-e-publicação)
-16. [Referências](#16-referências)
+16. [Imagens do repositório](#16-imagens-do-repositório)
+17. [Autoria e informações adicionais](#17-autoria-e-informações-adicionais)
+18. [Referências](#18-referências)
 
 ## 1. Funcionalidades
 
@@ -35,12 +41,13 @@ Este guia explica como preparar uma máquina de desenvolvimento, executar o sist
 - Cadastro de usuário, login, logout e recuperação de senha por e-mail.
 - Retorno ao pet escolhido após entrar ou criar uma conta pelo botão de adoção.
 - Solicitação de adoção e acompanhamento dos próprios pedidos, com filtros e desistência.
+- Filtros nas listagens administrativas de pets, solicitações e histórico, incluindo busca pelo adotante, situação, tipo de animal e intervalo de datas conforme a tela.
 - Páginas de contato, perguntas frequentes, adoção responsável e uso dos dados.
 
 ### Administração
 
 - Painel com indicadores, pendências, gráfico e atividades recentes.
-- Cadastro e edição de pets e de sua localização de retirada.
+- Cadastro e edição de pets com local de retirada definido no cadastro institucional da ONG.
 - Até dez fotos por animal e vídeo opcional.
 - Inativação com motivo, reativação e exclusão definitiva confirmada pelo nome.
 - Análise dos pedidos, aprovação da reserva e confirmação da retirada.
@@ -54,12 +61,12 @@ Este guia explica como preparar uma máquina de desenvolvimento, executar o sist
 
 1. O interessado entra em uma conta de usuário e envia uma mensagem sobre o animal.
 2. O pedido fica em análise. O prazo de retirada ainda não começou.
-3. Se aprovado, o pet fica reservado por sete dias. O endereço é obtido do cadastro do animal e registrado na reserva.
+3. Se aprovado, o pet fica reservado por sete dias. O endereço ou link do mapa vem do cadastro da ONG e é registrado como local de retirada da solicitação.
 4. O adotante comparece durante o atendimento da ONG, dentro desse prazo. Não há agendamento de data ou horário no sistema atual.
 5. Para concluir, o administrador confirma o termo assinado e a entrega do pet.
 6. Sem retirada, a reserva expira e o animal volta a ficar disponível, conforme suas condições atuais.
 
-Administradores não podem adotar. Cada usuário consulta apenas seus próprios pedidos. O sistema impede pedidos duplicados em andamento para o mesmo usuário e animal.
+Administradores não podem adotar nem aprovar uma solicitação feita por uma conta administrativa. Cada usuário consulta apenas seus próprios pedidos. O sistema impede pedidos duplicados em andamento para o mesmo usuário e animal. E-mails de status são enviados quando a solicitação é criada, reservada, recusada, cancelada, expira ou é concluída; observações internas da ONG não fazem parte dessas mensagens.
 
 Inativar preserva mídias e histórico e cancela pedidos em análise; uma reserva aprovada precisa ser resolvida antes da inativação. Excluir definitivamente remove o pet, suas mídias e todos os pedidos vinculados. Não há lixeira.
 
@@ -140,7 +147,14 @@ Todos os comandos devem ser executados na raiz que contém `artisan`, `composer.
 
 ### 4.1. Obter o projeto
 
-Extraia a versão atual, por exemplo em `C:\Projetos\pet-donation`. Se a equipe fornecer um repositório, clone seu endereço real. Não há URL de repositório definida neste guia.
+Extraia a versão atual, por exemplo em `C:\Projetos\pet-donation`. O repositório GitHub configurado neste projeto é [victorsilva29-lab/pet-donation](https://github.com/victorsilva29-lab/pet-donation). Para clonar, use:
+
+```text
+git clone https://github.com/victorsilva29-lab/pet-donation.git
+Set-Location pet-donation
+```
+
+Se o repositório estiver privado, é necessário ter acesso concedido à conta GitHub usada no computador.
 
 Windows PowerShell:
 
@@ -326,6 +340,8 @@ O procedimento promove uma conta existente e não altera sua senha. Faça isso s
 
 Depois, cadastre outros administradores pelo painel em **Usuários → Cadastrar administrador**, que registra o responsável nas atividades. Para testar adoções, mantenha outra conta comum: administrador não pode adotar.
 
+A rota `/admin` mostra uma tela de entrada própria a visitantes e o painel para administradores ativos. Uma conta comum que já esteja autenticada recebe erro 403 nessa rota. A rota geral `/login` continua disponível e o controle de acesso por perfil é aplicado no servidor.
+
 O `DatabaseSeeder` padrão cria uma conta de teste comum, não o administrador. Você não precisa executar `php artisan db:seed` para iniciar o sistema. Entenda o seeder antes de carregar dados.
 
 ## 6. Banco de dados
@@ -337,9 +353,9 @@ O banco local padrão é `database/database.sqlite`. Fotos e vídeos ficam fora 
 | Tabela | Conteúdo |
 | --- | --- |
 | `users` | Nome, e-mail, senha protegida por hash, perfil e situação ativa. |
-| `pets` | Características, situação, cidade, estado, endereço, data e motivo de inativação. |
+| `pets` | Nome, espécie, idade, porte, sexo, descrição, situação e dados de inativação. A localização mostrada aos adotantes é mantida no cadastro da ONG; há campos antigos de endereço na tabela de pets por compatibilidade com migrações anteriores, mas eles não são a fonte atual do endereço de retirada. |
 | `pet_media` | Tipo `photo`/`video`, caminho e indicação de capa por animal. |
-| `adoptions` | Usuário, animal, mensagem, situação, observações, reserva, prazo, endereço, termo, entrega e finalização. |
+| `adoptions` | Usuário, animal, mensagem, situação, observações administrativas, reserva, prazo, cópia do local de retirada, termo, entrega e finalização. |
 | `organization_settings` | Cadastro institucional principal da ONG, contatos e horários. |
 | `audit_logs` | Ação, responsável, registro envolvido e informações complementares. |
 | `password_reset_tokens` | Tokens protegidos de redefinição e data de criação. |
@@ -396,7 +412,7 @@ Instale `pdo_mysql`, crie o banco/usuário, ajuste a conexão e execute as migra
 | Mídias de exemplo | `storage/app/public/pets/demo` | Arquivos utilizados pelo seeder demonstrativo. |
 | Logo/imagens fixas | `public/images` | Recursos da interface, separados dos uploads. |
 
-Sem vídeo, o cadastro funciona e a página não apresenta o player.
+O cadastro exige ao menos uma foto. O vídeo é opcional; sem vídeo, a página não apresenta o player.
 
 Confira o `php.ini` indicado por `php --ini`. Exemplo de limites para desenvolvimento:
 
@@ -414,7 +430,7 @@ max_execution_time=180
 php artisan db:seed --class=DemoPetsSeeder --no-interaction
 ```
 
-Esse seeder cria dez gatos e dez cachorros. Antes, `storage/app/public/pets/demo` precisa conter `cat-01.jpg` a `cat-10.jpg`, os respectivos `.mp4`, e o mesmo conjunto `dog-01` a `dog-10`.
+Esse seeder cria dez gatos e dez cachorros. Antes, `storage/app/public/pets/demo` precisa conter `cat-01.jpg` a `cat-10.jpg` e `dog-01.jpg` a `dog-10.jpg`, além dos vídeos `.mp4` correspondentes. O seeder exige os arquivos de mídia e não os baixa nem os gera.
 
 O seeder valida os arquivos; não baixa fotos nem gera vídeos automaticamente. Uma cópia apenas do código pode não conter essas mídias. Os dados e endereços são fictícios e não representam animais reais disponíveis.
 
@@ -498,7 +514,9 @@ pet-donation/
 │   │   ├── Controllers/          # Ações, validações e operações
 │   │   └── Middleware/           # Conta ativa e reservas vencidas
 │   ├── Models/                   # Modelos e relacionamentos
-│   └── Providers/                # Serviços e notificação de senha
+│   ├── Notifications/            # E-mails de situação das adoções
+│   ├── Providers/                # Configurações e notificações do Laravel
+│   └── Services/                 # Regras reutilizáveis e envio de e-mails
 ├── bootstrap/
 │   ├── app.php                   # Inicialização, middleware, erros e /up
 │   └── cache/                    # Cache gerado pelo framework
@@ -530,26 +548,28 @@ pet-donation/
 │   ├── Feature/                  # Testes de fluxos e páginas
 │   ├── Unit/                     # Testes unitários
 │   └── TestCase.php              # Base dos testes
-├── .agents/skills/               # Apoio aos agentes de desenvolvimento
-├── .env                          # Configuração/segredos locais
 ├── .env.example                  # Modelo local sem credenciais reais
-├── .env.production.example       # Modelo da implantação Linux existente
+├── .env.cloud.example            # Modelo da configuração de nuvem em contêiner
+├── .env.production.example       # Modelo legado da implantação anterior
 ├── .gitignore                    # Exclusões do controle de versão
-├── AGENTS.md                     # Convenções e instruções de desenvolvimento
-├── CLAUDE.md                     # Orientações adicionais de ferramentas
 ├── artisan                       # Comandos Laravel
 ├── composer.json / composer.lock # Dependências PHP e versões fixadas
 ├── package.json                  # Pacotes/scripts de frontend
 ├── vite.config.js                # Pipeline de frontend
 ├── phpunit.xml                   # Ambiente e configuração de testes
-├── Dockerfile / compose.yaml     # Estrutura existente de contêineres
+├── Dockerfile                    # Imagem PHP/Apache
+├── compose.yaml                  # Execução local/servidor sem proxy público
+├── compose.cloud.yaml            # Execução com proxy Caddy
+├── Caddyfile                     # Configuração do proxy HTTPS
+├── auto-deploy-server.sh         # Rotina de atualização no servidor Linux
 ├── backup-server.sh              # Backup de volume Docker
-├── update-server.sh              # Atualização no servidor Docker
+├── update-server.sh              # Atualização manual no servidor Docker
 ├── isolate-server-network.sh     # Isolamento de rede no host Linux
+├── .github/workflows/            # Testes e promoção da versão aprovada
 └── README.md                     # Este guia
 ```
 
-ZIPs, TAR.GZ, cópias de documentação e pastas como `output`, `tmp`, `errors`, `pet-donation-telas` ou pacotes de atualização são materiais auxiliares/históricos presentes na cópia de trabalho. Não substituem a raiz ativa. As páginas de erro do Laravel ficam em `resources/views/errors`.
+O `.env`, o banco SQLite local, as mídias enviadas e outros arquivos gerados são criados ou mantidos localmente, mas não devem ser publicados no Git. Instruções de agentes/skills são mantidas fora do repositório e não fazem parte da aplicação implantada. ZIPs, TAR.GZ, cópias de documentação e pastas auxiliares podem existir numa cópia de trabalho sem integrar o aplicativo publicado. As páginas de erro do Laravel ficam em `resources/views/errors`.
 
 ### Controladores
 
@@ -609,7 +629,7 @@ Valores específicos da máquina devem ficar no `.env`, lidos pelas configuraç�
 | Recuperar senha | `/recuperar-senha` | `auth/forgot-password.blade.php` |
 | Nova senha | `/redefinir-senha/{token}` | `auth/reset-password.blade.php` |
 | Minhas adoções | `/minhas-solicitacoes` | `user/adocoes.blade.php` |
-| Painel | `/admin` | `admin/dashboard.blade.php` |
+| Entrada administrativa/painel | `/admin` | `auth/admin-login.blade.php` para visitantes; `admin/dashboard.blade.php` para administradores ativos. |
 | Gerenciar pets | `/admin/pets` | `admin/pets/index.blade.php` |
 | Cadastrar pet | `/admin/pets/novo` | `admin/pets/form.blade.php` |
 | Editar pet | `/admin/pets/{id}/editar` | `admin/pets/form.blade.php` |
@@ -625,7 +645,7 @@ Valores específicos da máquina devem ficar no `.env`, lidos pelas configuraç�
 | Adoção responsável | `/adocao-responsavel` | `responsible-adoption.blade.php` |
 | Uso dos dados | `/privacidade` | `privacy.blade.php` |
 
-`{id}` e `{token}` são parâmetros, não valores para digitar literalmente. A área administrativa exige conta ativa com perfil administrativo.
+`{id}` e `{token}` são parâmetros, não valores para digitar literalmente. A área administrativa exige conta ativa com perfil administrativo; uma conta comum autenticada recebe erro 403 ao tentar entrar em `/admin`.
 
 ### Fragmentos reutilizados
 
@@ -720,7 +740,7 @@ Sem `.git`, `--dirty` não funciona. Informe os arquivos:
 php vendor/bin/pint app/Http/Controllers/PetController.php --format agent
 ```
 
-Não edite `vendor` para resolver erros. Leia as convenções de `AGENTS.md` antes de alterar a aplicação.
+Não edite `vendor` para resolver erros. Siga as instruções de desenvolvimento fornecidas pela equipe; elas podem ser mantidas fora do repositório.
 
 ## 13. Atualizações e backups
 
@@ -740,7 +760,7 @@ php artisan optimize:clear --no-interaction
 
 Se o frontend mudou, instale os pacotes conforme `package.json` e o lock disponível e execute `npm run build`. Reinicie os processos. Não sobrescreva o `.env`, gere outra chave ou apague `storage` numa atualização comum. O retorno a uma versão anterior pode exigir restaurar código e backup correspondentes.
 
-A cópia usada na elaboração deste guia ainda não tem Git inicializado. Existe `.gitignore`, mas isso não substitui versionamento. Ao criar o repositório, confira a exclusão de bancos, uploads privados, backups e temporários; não presuma que todos já estejam cobertos.
+O projeto já possui repositório GitHub. Antes de enviar alterações, confira `git status`, revise o que será versionado e mantenha `.env`, bancos, uploads, credenciais, backups e arquivos temporários fora do commit. O `.gitignore` contém exclusões para esses tipos de dados, mas sempre confira o conteúdo real do commit antes do envio.
 
 ## 14. Problemas comuns
 
@@ -781,26 +801,36 @@ Os detalhes ficam normalmente em `storage/logs/laravel.log`. Leia entradas recen
 
 ## 15. Docker e publicação
 
-A instalação local acima usa PHP CLI e SQLite diretamente. Os arquivos da implantação anterior em Debian 12 continuam no projeto:
+A instalação local deste guia usa PHP CLI e SQLite diretamente. Para execução em contêiner, o repositório também contém estas configurações:
 
-- `Dockerfile`: PHP 8.5, Apache, raiz `public`, porta interna 8080 e usuário sem privilégios.
-- `compose.yaml`: serviços `app`/`scheduler`, volume persistente de `storage` e porta externa vinculada somente ao host `127.0.0.1:8088`.
-- `.env.production.example`: modelo daquele ambiente, com caminhos de contêiner e referência ao Funnel que precisam de adaptação.
-- `backup-server.sh`: interrompe os serviços, exporta o volume e reinicia ao concluir.
-- `update-server.sh`: reconstrói imagem, faz backup, aplica migrações e sobe os serviços.
-- `isolate-server-network.sh`: isolamento no host Linux para a rede específica dos contêineres.
+- `Dockerfile`: imagem baseada em PHP 8.5 com Apache; o servidor web publica a pasta `public` na porta interna 8080.
+- `compose.yaml`: serviços `app` e `scheduler`, volume persistente para `storage` e aplicação acessível no host por `127.0.0.1:8088`.
+- `compose.cloud.yaml`: os mesmos serviços da aplicação e um proxy Caddy em rede do host para HTTPS; requer domínio configurado e `.env.production` válido.
+- `.env.cloud.example` e `.env.production.example`: exemplos com valores de referência. O segundo é um modelo legado do ambiente anterior; substitua valores de domínio, e-mail e acesso antes de usar qualquer um deles.
+- `backup-server.sh`, `update-server.sh` e `isolate-server-network.sh`: scripts operacionais para o servidor Linux. Revise-os e faça backup antes de executá-los; não são comandos de instalação local do Windows.
+- `auto-deploy-server.sh`: busca a branch `production`, cria uma versão de release, preserva dados, migra o banco, inicia a aplicação e verifica `/up`. Requer configurações e credenciais instaladas no servidor.
 
-Eles não constituem uma instalação pronta apenas com `docker compose up`: ambiente, chave, banco no volume, uploads e dependências da imagem precisam ser preparados e validados. Não execute os scripts do servidor no Windows nem os trate como requisitos para desenvolver a interface.
+O fluxo em `.github/workflows/publicar.yml` executa PHPUnit no GitHub Actions para atualizações em `main` e, após sucesso, promove o commit testado para a branch `production`. Esse workflow, por si só, não abre conexão com o servidor nem executa `auto-deploy-server.sh`. A execução contínua do script depende de um mecanismo configurado no próprio servidor. A existência dos arquivos no repositório não confirma que o domínio público, os segredos, o agendador de implantação ou a hospedagem estejam ativos.
 
-A próxima hospedagem prevista é na nuvem. Adapte banco, armazenamento permanente, HTTPS, credenciais, agendador, backups e restauração à plataforma escolhida. Discos temporários podem perder uploads em uma publicação; mudar para armazenamento externo também exige considerar os links de mídia atuais.
+Não foi possível confirmar pelos arquivos do repositório qual provedor de nuvem está em uso nem qual é a URL pública atual. Antes de publicar, configure armazenamento persistente para banco e mídias, HTTPS, `APP_ENV=production`, `APP_DEBUG=false`, uma `APP_KEY` protegida, SMTP, agendador, backups e procedimento testado de restauração. O servidor web deve apontar para `public`, nunca para a raiz inteira do projeto. Não use a configuração local de SQLite em disco temporário de uma hospedagem.
 
-Publique somente `public`, nunca a raiz inteira. Em produção, use `APP_ENV=production`, `APP_DEBUG=false`, endereço HTTPS real e a chave correta.
+O servidor Linux anterior usava Tailscale/Funnel; isso é histórico da implantação e não é requisito para a execução local nem prova de que aquele endereço continua ativo.
 
-Tailscale/Funnel foi usado no servidor anterior. Não é necessário instalar Tailscale, acessar aquele servidor ou ativar Funnel para desenvolver localmente.
+## 16. Imagens do repositório
 
-## 16. Referências
+O repositório contém recursos visuais, mas não capturas completas das telas do sistema. A logo e a imagem usada como destaque da página inicial estão em `public/images`:
 
-- [Instalação do Laravel 13](https://laravel.com/framework/docs/13.x/installation)
+![Logo Pet Donation](public/images/pet-donation-logo.png)
+
+Também existem `home-companion.jpg` e arquivos de banner em `public/images`. Os arquivos com `reference` no nome são recursos de referência visual, não evidência de uma tela atualmente publicada.
+
+## 17. Autoria e informações adicionais
+
+O código não registra uma lista oficial de autores. Confirme os nomes e a forma de crédito com a equipe antes de incluí-los nesta documentação. O repositório GitHub configurado é [victorsilva29-lab/pet-donation](https://github.com/victorsilva29-lab/pet-donation).
+
+## 18. Referências
+
+- [Instalação do Laravel 13](https://laravel.com/php/docs/13.x/installation)
 - [Herd para Windows](https://herd.laravel.com/windows)
 - [Herd para macOS](https://herd.laravel.com/)
 - [Downloads do PHP](https://www.php.net/downloads.php)
