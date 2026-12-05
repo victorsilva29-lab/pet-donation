@@ -10,6 +10,5 @@
         <div class="text-end mb-3"><a href="{{ route('password.request') }}" class="small">Esqueceu sua senha?</a></div>
         <button class="btn btn-orange btn-lg w-100">Entrar</button>
     </form><p class="text-center mt-4 mb-0">Ainda não tem conta? <a href="{{ route('register') }}">Cadastre-se</a></p>
-    <p class="text-center mt-3 mb-0"><a href="{{ route('admin.dashboard') }}">Acesso administrativo</a></p>
 </div></div>
 @endsection
