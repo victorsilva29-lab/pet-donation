@@ -2,7 +2,7 @@
 @section('title', 'Gerenciar pets | Pet Donation')
 @section('body-class', 'admin-workspace-page')
 @section('content')
-<section class="container page-section pd-workspace">
+<section class="container page-section pd-workspace {{ $isPrint ? 'pd-print-mode-page' : '' }}">
     <div class="d-flex justify-content-between align-items-center flex-wrap gap-3"><div><span class="eyebrow">ADMINISTRAÇÃO</span><h1 class="section-title mt-2">Gerenciar <em>pets</em></h1><p class="text-muted">Cadastre, edite ou inative animais. Inativar preserva as fotos e o histórico.</p></div><a href="{{ route('admin.pets.create') }}" class="btn btn-orange">+ Cadastrar pet</a></div>
     @include('admin.pet-filters')
     <p class="text-muted">{{ $petTotals['total'] }} pet(s) encontrado(s).</p>

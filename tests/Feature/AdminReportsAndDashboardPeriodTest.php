@@ -76,6 +76,8 @@ class AdminReportsAndDashboardPeriodTest extends TestCase
             ->assertViewHas('pets', fn ($pets) => $pets instanceof Collection && $pets->count() === 17)
             ->assertSee('Disponível 13')
             ->assertSee('Relatório de pets')
+            ->assertSee('pd-print-mode')
+            ->assertSee('Voltar para listagem')
             ->assertSee('Indisponíveis: 1');
     }
 
@@ -100,6 +102,9 @@ class AdminReportsAndDashboardPeriodTest extends TestCase
             ->assertViewHas('totalAdocoes', 13)
             ->assertSee('Pedido 13')
             ->assertSee('Solicitante')
+            ->assertSee('pd-print-mode')
+            ->assertSee('Imprimir novamente')
+            ->assertSee('Voltar para listagem')
             ->assertDontSee($record->user->email)
             ->assertDontSee('Mensagem do interessado')
             ->assertDontSee('Observações da equipe');
@@ -121,6 +126,8 @@ class AdminReportsAndDashboardPeriodTest extends TestCase
             ->assertViewHas('adocoes', fn ($rows) => $rows instanceof Collection && $rows->count() === 14)
             ->assertViewHas('totalAdocoes', 14)
             ->assertSee('Relatório do histórico de adoções')
+            ->assertSee('pd-print-mode')
+            ->assertSee('Voltar para listagem')
             ->assertSee('Conclusão 11')
             ->assertSee('Total de registros encontrados: 14');
     }
@@ -138,10 +145,25 @@ class AdminReportsAndDashboardPeriodTest extends TestCase
         $this->travelTo(CarbonImmutable::parse('2026-12-15 12:00:00', 'UTC'));
         $matchingPet = $this->pet('Pet no período');
         $matchingPet->forceFill(['created_at' => '2026-11-15 15:00:00'])->save();
-        $this->pet('Pet fora do período');
+        $outsidePet = $this->pet('Pet fora do período');
         $matchingUser = User::factory()->create(['name' => 'Usuário no período']);
         $matchingUser->forceFill(['created_at' => '2026-11-20 15:00:00'])->save();
         User::factory()->create(['name' => 'Usuário fora do período']);
+        $applicant = User::factory()->create();
+        $requestInPeriod = Adoption::create([
+            'user_id' => $applicant->id,
+            'pet_id' => $matchingPet->id,
+            'message' => 'Pedido de adoção dentro do período.',
+            'status' => 'pending',
+        ]);
+        $requestInPeriod->forceFill(['created_at' => '2026-11-20 15:00:00'])->save();
+        $requestOutsidePeriod = Adoption::create([
+            'user_id' => $applicant->id,
+            'pet_id' => $outsidePet->id,
+            'message' => 'Pedido de adoção fora do período.',
+            'status' => 'pending',
+        ]);
+        $requestOutsidePeriod->forceFill(['created_at' => '2026-12-01 15:00:00'])->save();
         $user = User::factory()->create();
         $pet = $this->pet('Adoção na data final', 'adopted');
         Adoption::create([
@@ -165,9 +187,12 @@ class AdminReportsAndDashboardPeriodTest extends TestCase
             ->assertViewHas('newPetsThisMonth', 1)
             ->assertViewHas('newUsersThisMonth', 1)
             ->assertViewHas('chartTotal', 1)
+            ->assertViewHas('pendingAdoptions', 1)
+            ->assertViewHas('pendingCount', 1)
             ->assertViewHas('totalPets', 4)
             ->assertViewHas('statusCounts.adopted', 2)
             ->assertSee('Data inicial')
+            ->assertSee('Pets adotados')
             ->assertSee('Adoções no período');
     }
 

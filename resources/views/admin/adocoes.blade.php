@@ -2,7 +2,7 @@
 @section('title', 'Solicitações de adoção | Pet Donation')
 @section('body-class', 'admin-workspace-page')
 @section('content')
-<section class="container page-section pd-workspace">
+<section class="container page-section pd-workspace {{ $isPrint ? 'pd-print-mode-page' : '' }}">
     <h1 class="section-title">Solicitações de <em>adoção</em></h1>
     <p class="text-muted">Aprove o pedido para reservar o pet por 7 dias. Confirme a retirada quando o adotante comparecer à ONG. Reservas vencidas são canceladas automaticamente.</p>
     @unless($isPrint)

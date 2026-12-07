@@ -1,7 +1,7 @@
 @extends('layouts.app')
 @section('title', 'Histórico de adoções | Pet Donation')
 @section('content')
-<section class="container page-section">
+<section class="container page-section {{ $isPrint ? 'pd-print-mode-page' : '' }}">
     <h1 class="section-title">Histórico de adoções</h1>
     <p class="text-muted">Adoções confirmadas, solicitações recusadas e cancelamentos.</p>
     @unless($isPrint)

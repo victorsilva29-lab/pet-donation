@@ -75,9 +75,23 @@ class AdminDashboardController extends Controller
                 $statusCounts[$status] = (int) ($petCounts[$status] ?? 0);
             }
             $availablePets = $statusCounts['available'];
-            $pendingAdoptions = Adoption::whereIn('status', Adoption::ACTIVE_STATUSES)->count();
+            $requestQuery = Adoption::whereIn('status', Adoption::ACTIVE_STATUSES);
+            $pendingQuery = Adoption::where('status', 'pending');
+            if ($hasCustomPeriod) {
+                foreach ([$requestQuery, $pendingQuery] as $query) {
+                    if ($periodStart) {
+                        $query->where('created_at', '>=', $periodStart);
+                    }
+                    if ($periodEnd) {
+                        $query->where('created_at', '<', $periodEnd);
+                    } else {
+                        $query->where('created_at', '<=', $localNow->utc());
+                    }
+                }
+            }
+            $pendingAdoptions = $requestQuery->count();
             $totalUsers = User::where('role', 'user')->count();
-            $pendingCount = Adoption::where('status', 'pending')->count();
+            $pendingCount = $pendingQuery->count();
             $dueQuery = Adoption::where('status', 'reserved')->where('reservation_expires_at', '>', now())->where('reservation_expires_at', '<=', now()->addDays(2));
             $dueSoonCount = (clone $dueQuery)->count();
             $dueSoon = $dueQuery->with(['pet', 'user'])->orderBy('reservation_expires_at')->take(5)->get();

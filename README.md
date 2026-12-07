@@ -56,14 +56,14 @@ Este guia explica como preparar uma máquina de desenvolvimento, executar o sist
 - Configuração dos dados públicos da ONG.
 - Registro das ações administrativas, incluindo cadastro e edição de pets e criação de administradores.
 - Mensagens de sucesso centralizadas, com botão OK personalizado.
-- Filtro por data inicial e final no painel administrativo. Ele altera as métricas de cadastros e o gráfico de adoções concluídas; os cartões que representam a situação atual continuam mostrando o total atual.
+- Filtro por data inicial e final no painel administrativo. Ele altera as contagens de novos cadastros, as solicitações ativas enviadas no período e o gráfico de adoções concluídas. Os totais de pets, disponibilidade, pets adotados e usuários continuam mostrando a situação atual.
 - Totalização das listagens de pets, solicitações e histórico com base em todos os registros encontrados pelos filtros, não apenas nos itens da página atual.
 - Impressão dos relatórios de pets, solicitações e histórico nas próprias telas. A impressão respeita os filtros e inclui todas as páginas; o navegador permite imprimir em papel A4 ou salvar como PDF.
 - Mascaramento dos e-mails na consulta administrativa de usuários. A tela mostra parte do endereço e o domínio, sem alterar o e-mail guardado no banco nem afetar login ou recuperação de senha.
 
 ### Relatórios e privacidade na administração
 
-O painel aceita `data_inicio` e `data_fim` no formato `AAAA-MM-DD`. As datas podem ser usadas juntas ou separadamente. Se a data inicial for posterior à final, o sistema informa o erro em português. A data final considera o dia inteiro no fuso `America/Sao_Paulo`. Sem datas preenchidas, o painel conserva o gráfico dos últimos meses e os indicadores no formato atual. Quando há um período, o gráfico e as contagens de novos cadastros usam esse intervalo; totais de pets, disponibilidade, solicitações em andamento e usuários continuam representando a situação atual.
+O painel aceita `data_inicio` e `data_fim` no formato `AAAA-MM-DD`. As datas podem ser usadas juntas ou separadamente. Se a data inicial for posterior à final, o sistema informa o erro em português. A data final considera o dia inteiro no fuso `America/Sao_Paulo`. Sem datas preenchidas, o painel conserva o gráfico dos últimos meses e os indicadores no formato atual. Quando há um período, o gráfico, as contagens de novos cadastros e as solicitações ativas enviadas dentro do intervalo são filtrados por essas datas. Os totais de pets, disponíveis, adotados e usuários continuam representando a situação atual.
 
 Nas telas `/admin/pets`, `/admin/adocoes` e `/admin/historico`, o botão **Imprimir relatório** abre uma versão de impressão em outra aba usando os filtros que já estavam selecionados. Essa versão consulta todos os resultados correspondentes, sem limitar o relatório à página exibida. A janela de impressão do navegador permite escolher uma impressora ou **Salvar como PDF**. O cabeçalho usa a logo do sistema, o título, os filtros e o horário de emissão. As tabelas repetem os títulos das colunas nas páginas impressas e evitam dividir uma linha entre páginas.
 

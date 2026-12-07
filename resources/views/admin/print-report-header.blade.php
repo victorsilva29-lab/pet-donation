@@ -6,3 +6,7 @@
 @if(count($reportFilters))
     <p class="pd-print-filters"><strong>Filtros aplicados:</strong> @foreach($reportFilters as $label => $value){{ $label }}: {{ $value }}{{ !$loop->last ? ' · ' : '' }}@endforeach</p>
 @endif
+<div class="pd-print-actions no-print">
+    <button type="button" class="btn btn-primary btn-sm" onclick="window.print()">Imprimir novamente</button>
+    <a class="btn btn-outline-primary btn-sm" href="{{ route(request()->route()->getName(), request()->except(['page', 'imprimir'])) }}">Voltar para listagem</a>
+</div>

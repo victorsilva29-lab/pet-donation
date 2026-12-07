@@ -92,13 +92,14 @@
 .pd-hero-copy p { margin: 0; font-size: 20px; color: #172e5c; }
 .pd-hero-art { position: absolute; inset: 0 0 0 auto; width: 710px; background-image: url('../images/admin-banner-reference-v2.webp'); background-size: 1672px 941px; background-repeat: no-repeat; background-position: right -74px; }
 .pd-dashboard { width: 100%; max-width: 1920px; margin: 0 auto; padding: 19px 34px 30px; }
-.pd-stats { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 18px; max-width: 1427px; margin-bottom: 24px; }
+.pd-stats { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 18px; max-width: none; margin-bottom: 24px; }
 .pd-stat { position: relative; min-height: 132px; border: 1px solid; border-radius: 16px; padding: 20px 22px; display: flex; align-items: center; gap: 20px; box-shadow: inset 0 0 0 1px #ffffffd0; color: #111f39; }
 .pd-stat:hover { transform: translateY(-2px); box-shadow: 0 4px 12px #233c6d12; color: #111f39; }
 .pd-stat-blue { background: linear-gradient(145deg, #ecf5ff, #dceaff); border-color: #b6d4ff; }
 .pd-stat-green { background: linear-gradient(145deg, #f0fbf9, #ddf3ed); border-color: #abe0d7; }
 .pd-stat-orange { background: linear-gradient(145deg, #fff8ee, #ffedda); border-color: #ffd09b; }
 .pd-stat-purple { background: linear-gradient(145deg, #f6f3ff, #e9e4fc); border-color: #c9bcff; }
+.pd-stat-adopted { background: linear-gradient(145deg, #fff8ee, #ffedda); border-color: #ffd09b; }
 .pd-stat h2 { margin: 0 0 3px; font-size: 17px; font-weight: 650; letter-spacing: -.4px; white-space: nowrap; }
 .pd-stat strong { display: block; font-size: 39px; line-height: 1.1; letter-spacing: -.8px; font-weight: 750; }
 .pd-stat small { display: flex; align-items: center; gap: 4px; margin-top: 4px; font-size: 14px; line-height: 1.3; }
@@ -107,10 +108,12 @@
 .pd-stat-green .pd-stat-icon { color: #0ba54f; }
 .pd-stat-orange .pd-stat-icon { color: #ff7900; }
 .pd-stat-purple .pd-stat-icon { color: #8446e3; }
+.pd-stat-adopted .pd-stat-icon { color: #ff7900; }
 .pd-stat-arrow { position: absolute; right: 14px; top: 22px; width: 20px; height: 20px; color: #1e4f93; stroke-width: 1.5; }
 .pd-stat-green .pd-stat-arrow { color: #21833e; }
 .pd-stat-orange .pd-stat-arrow { color: #e47c03; }
 .pd-stat-purple .pd-stat-arrow { color: #6730c3; }
+.pd-stat-adopted .pd-stat-arrow { color: #e47c03; }
 .pd-positive { color: #087a12; }
 .pd-positive .pd-icon { width: 14px; height: 14px; stroke-width: 2.5; }
 .pd-middle-grid { display: grid; grid-template-columns: minmax(0, 2.15fr) minmax(0, 1fr); gap: 20px; margin-bottom: 23px; }
@@ -182,6 +185,11 @@
 .pd-list-summary span { white-space: nowrap; }
 .pd-user-email-lock { width: 15px; height: 15px; margin-left: 4px; fill: none; stroke: #476b98; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; vertical-align: -2px; }
 .pd-print-report { display: none; }
+body.pd-print-mode > :not(#main-content) { display: none !important; }
+body.pd-print-mode #main-content > :not(.pd-print-mode-page) { display: none !important; }
+body.pd-print-mode .pd-print-mode-page > :not(.pd-print-report) { display: none !important; }
+body.pd-print-mode .pd-print-report { display: block; }
+.pd-print-actions { display: flex; align-items: center; gap: 8px; margin: 0 0 14px; }
 .pd-print-header { display: flex; align-items: center; gap: 16px; padding-bottom: 14px; margin-bottom: 16px; border-bottom: 2px solid #17365f; }
 .pd-print-header img { width: 150px; height: auto; object-fit: contain; }
 .pd-print-header h1 { margin: 0 0 3px; color: #17365f; font-size: 21px; }
@@ -204,6 +212,7 @@
     .pd-print-report { display: block !important; position: absolute; inset: 0 auto auto 0; width: 100%; color: #172b49; background: #fff; font-family: Arial, sans-serif; }
     .pd-print-report tr { break-inside: avoid; page-break-inside: avoid; }
     .pd-print-report a { color: inherit; text-decoration: none; }
+    .pd-print-report .no-print { display: none !important; }
     .pd-print-summary { break-inside: avoid; page-break-inside: avoid; }
 }
 .pd-pending-panel h2 { margin-bottom: 15px; }
@@ -272,6 +281,7 @@
     .pd-hero-copy h1 { font-size: 44px; }
     .pd-hero-copy p { font-size: 17px; }
     .pd-stats { gap: 14px; }
+    .pd-stats { grid-template-columns: repeat(3,minmax(0,1fr)); }
     .pd-stat { gap: 12px; padding: 18px 14px; }
     .pd-stat h2 { font-size: 15px; }
     .pd-stat small { font-size: 12px; }

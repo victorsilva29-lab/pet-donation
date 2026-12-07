@@ -12,7 +12,7 @@
     @if(request()->routeIs('pets.show'))<link rel="stylesheet" href="{{ asset('css/pet-details.css') }}?v={{ filemtime(public_path('css/pet-details.css')) }}">@endif
     @if(request()->routeIs('admin.*'))<link rel="stylesheet" href="{{ asset('css/admin.css') }}?v={{ filemtime(public_path('css/admin.css')) }}">@endif
 </head>
-<body class="{{ request()->routeIs('admin.*') ? 'admin-area' : '' }} @yield('body-class')">
+<body class="{{ request()->routeIs('admin.*') ? 'admin-area' : '' }} {{ request()->boolean('imprimir') ? 'pd-print-mode' : '' }} @yield('body-class')">
 <a href="#main-content" class="skip-link">Pular para o conteúdo</a>
 @if(auth()->check() && auth()->user()->role === 'admin' && request()->routeIs('admin.*'))
     @include('admin.navigation')
