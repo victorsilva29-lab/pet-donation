@@ -5,8 +5,9 @@
 <section class="container page-section pd-workspace">
     <h1 class="section-title">Solicitações de <em>adoção</em></h1>
     <p class="text-muted">Aprove o pedido para reservar o pet por 7 dias. Confirme a retirada quando o adotante comparecer à ONG. Reservas vencidas são canceladas automaticamente.</p>
+    @unless($isPrint)
     @include('admin.adoption-filters', ['history' => false])
-    <p class="text-muted">{{ $adocoes->total() }} solicitação(ões) encontrada(s).</p>
+    <div class="d-flex justify-content-between align-items-center flex-wrap gap-2"><p class="text-muted mb-0">{{ $totalAdocoes }} solicitação(ões) encontrada(s).</p><a class="btn btn-sm btn-outline-primary no-print" target="_blank" rel="noopener" href="{{ route('admin.adocoes', array_merge(request()->except(['page', 'imprimir']), ['imprimir' => 1])) }}">Imprimir relatório</a></div>
 <div class="pd-review-layout"><div class="pd-review-list">
     @forelse($adocoes as $adocao)
         <article class="bg-white rounded-4 shadow-sm p-4 mt-3 request-card">
@@ -73,10 +74,33 @@
                 </form>
             @endif
         </article>
-    @empty
+@empty
         <div class="alert alert-info">Nenhuma solicitação encontrada para os filtros selecionados.</div>
     @endforelse</div><aside class="pd-editor-aside"><section class="pd-editor-card"><div class="pd-editor-title"><svg class="pd-icon" aria-hidden="true"><use href="#pd-heart"/></svg>Etapas da adoção</div><ol class="pd-adoption-steps"><li><strong>Pedido enviado</strong><span>O interessado conta sobre si.</span></li><li><strong>Análise da ONG</strong><span>A equipe aprova ou recusa o pedido.</span></li><li><strong>Reserva por 7 dias</strong><span>Prazo para conhecer e retirar o animal.</span></li><li><strong>Entrega confirmada</strong><span>Termo assinado e pet entregue.</span></li></ol></section><div class="pd-editor-tip">O prazo começa na aprovação. Sem retirada em sete dias, a reserva é encerrada automaticamente.</div></aside></div>
-@include('layouts.pagination', ['items' => $adocoes])
+    @unless($isPrint)
+        @include('layouts.pagination', ['items' => $adocoes])
+    @endunless
+    <div class="pd-list-summary mt-3" aria-label="Totais das solicitações filtradas">
+        <strong>Total de solicitações: {{ $totalAdocoes }}</strong>
+        @foreach(\App\Models\Adoption::STATUS_LABELS as $status => $label)
+            @if($adoptionStatusCounts[$status] > 0)<span>{{ $label }}: {{ $adoptionStatusCounts[$status] }}</span>@endif
+        @endforeach
+    </div>
+    @endunless
+    @if($isPrint)
+    <section class="pd-print-report" aria-label="Relatório de solicitações de adoção">
+        @include('admin.print-report-header', ['reportTitle' => 'Relatório de solicitações', 'reportFilters' => $reportFilters])
+        <table><thead><tr><th>Animal</th><th>Solicitante</th><th>Data da solicitação</th><th>Situação</th><th>Prazo de retirada</th></tr></thead><tbody>
+            @forelse($adocoes as $adocao)
+                <tr><td>{{ $adocao->pet->name }}</td><td>{{ $adocao->user->name }}</td><td>{{ $adocao->created_at->timezone(\App\Models\Adoption::DISPLAY_TIMEZONE)->format('d/m/Y H:i') }}</td><td>{{ $adocao->statusLabel() }}</td><td>{{ $adocao->reservation_expires_at?->timezone(\App\Models\Adoption::DISPLAY_TIMEZONE)->format('d/m/Y H:i') ?? '—' }}</td></tr>
+            @empty<tr><td colspan="5">Nenhuma solicitação encontrada para os filtros selecionados.</td></tr>@endforelse
+        </tbody></table>
+        <footer class="pd-print-summary"><strong>Total de solicitações encontradas: {{ $totalAdocoes }}</strong><br>
+            @foreach(\App\Models\Adoption::STATUS_LABELS as $status => $label)<span>{{ $label }}: {{ $adoptionStatusCounts[$status] }}</span>@endforeach
+        </footer>
+    </section>
+    @push('scripts')<script>window.addEventListener('load', () => window.print());</script>@endpush
+    @endif
 </section>
 
 @endsection

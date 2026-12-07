@@ -90,7 +90,9 @@ class AdminUsersTest extends TestCase
         $admin = $this->admin();
         $users = User::factory()->count(3)->create();
 
-        $this->actingAs($admin)->get('/admin/usuarios')->assertOk()->assertViewHas('totalRegularUsers', 3)->assertViewHas('totalAdmins', 1)->assertViewHas('totalUsers', 4)->assertViewHas('usuarios', fn ($rows) => $rows->count() === 3 && $rows->every(fn ($user) => $user->role === 'user'))->assertSee($users->first()->email)->assertDontSee($admin->email);
+        $response = $this->actingAs($admin)->get('/admin/usuarios')->assertOk()->assertViewHas('totalRegularUsers', 3)->assertViewHas('totalAdmins', 1)->assertViewHas('totalUsers', 4)->assertViewHas('usuarios', fn ($rows) => $rows->count() === 3 && $rows->every(fn ($user) => $user->role === 'user'));
+        $response->assertSee($users->first()->maskedEmail())->assertDontSee($users->first()->email)->assertDontSee($admin->email)
+            ->assertSee('E-mail protegido por privacidade')->assertSee('title="E-mail protegido por privacidade"', false);
     }
 
     public function test_role_filter_can_show_only_administrators(): void

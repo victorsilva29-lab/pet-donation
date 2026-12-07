@@ -15,15 +15,51 @@ class AdminDashboardController extends Controller
     public function index(Request $request): View
     {
         abort_unless(auth()->user()?->role === 'admin', 403);
-        $filters = $request->validate(['meses' => 'nullable|integer|in:3,6,12']);
+        $filters = $request->validate([
+            'meses' => 'nullable|integer|in:3,6,12',
+            'data_inicio' => 'nullable|date_format:Y-m-d',
+            'data_fim' => 'nullable|date_format:Y-m-d'.($request->filled('data_inicio') ? '|after_or_equal:data_inicio' : ''),
+        ], [
+            'data_inicio.date_format' => 'Informe uma data inicial válida.',
+            'data_fim.date_format' => 'Informe uma data final válida.',
+            'data_fim.after_or_equal' => 'A data final deve ser igual ou posterior à data inicial.',
+        ]);
         $chartMonths = (int) ($filters['meses'] ?? 6);
+        $hasCustomPeriod = ! empty($filters['data_inicio']) || ! empty($filters['data_fim']);
         $localNow = CarbonImmutable::now(Adoption::DISPLAY_TIMEZONE);
         $monthStart = $localNow->startOfMonth()->utc();
-        $chartStart = $localNow->startOfMonth()->subMonths($chartMonths - 1);
+        $periodStartLocal = ! empty($filters['data_inicio'])
+            ? CarbonImmutable::createFromFormat('!Y-m-d', $filters['data_inicio'], Adoption::DISPLAY_TIMEZONE)
+            : null;
+        $periodEndLocal = ! empty($filters['data_fim'])
+            ? CarbonImmutable::createFromFormat('!Y-m-d', $filters['data_fim'], Adoption::DISPLAY_TIMEZONE)->addDay()
+            : null;
+        $periodStart = $periodStartLocal?->utc();
+        $periodEnd = $periodEndLocal?->utc();
+        $chartStart = $hasCustomPeriod
+            ? ($periodStartLocal?->startOfMonth() ?? $periodEndLocal?->subDay()->startOfMonth() ?? $localNow->startOfMonth())
+            : $localNow->startOfMonth()->subMonths($chartMonths - 1);
+        if ($hasCustomPeriod && ! $periodStartLocal && $periodEndLocal) {
+            try {
+                $firstCompletion = Adoption::where('status', 'approved')
+                    ->selectRaw('MIN(COALESCE(delivered_at, finalized_at, updated_at)) as first_completed_at')
+                    ->value('first_completed_at');
+                if ($firstCompletion) {
+                    $chartStart = CarbonImmutable::parse($firstCompletion, 'UTC')->timezone(Adoption::DISPLAY_TIMEZONE)->startOfMonth();
+                }
+            } catch (\PDOException $e) {
+                report($e);
+            }
+        }
+        $chartEnd = $hasCustomPeriod
+            ? ($periodEndLocal?->subDay()->startOfMonth() ?? $localNow->startOfMonth())
+            : $localNow->startOfMonth();
+        if ($chartEnd->lessThan($chartStart)) {
+            $chartEnd = $chartStart;
+        }
         $monthNames = ['Jan', 'Fev', 'Mar', 'Abr', 'Mai', 'Jun', 'Jul', 'Ago', 'Set', 'Out', 'Nov', 'Dez'];
         $chartData = [];
-        for ($index = 0; $index < $chartMonths; $index++) {
-            $month = $chartStart->addMonths($index);
+        for ($month = $chartStart; $month->lessThanOrEqualTo($chartEnd); $month = $month->addMonth()) {
             $chartData[] = ['key' => $month->format('Y-m'), 'label' => $monthNames[$month->month - 1], 'year' => $month->year, 'count' => 0];
         }
 
@@ -46,14 +82,34 @@ class AdminDashboardController extends Controller
             $dueSoonCount = (clone $dueQuery)->count();
             $dueSoon = $dueQuery->with(['pet', 'user'])->orderBy('reservation_expires_at')->take(5)->get();
             $expiredCount = Adoption::where('status', 'expired')->count();
-            $newPetsThisMonth = Pet::whereNull('archived_at')->whereBetween('created_at', [$monthStart, $localNow->utc()])->count();
-            $newUsersThisMonth = User::where('role', 'user')->whereBetween('created_at', [$monthStart, $localNow->utc()])->count();
+            $newPetQuery = Pet::whereNull('archived_at');
+            $newUserQuery = User::where('role', 'user');
+            $newPetQuery = $hasCustomPeriod ? $newPetQuery : $newPetQuery->where('created_at', '>=', $monthStart);
+            $newUserQuery = $hasCustomPeriod ? $newUserQuery : $newUserQuery->where('created_at', '>=', $monthStart);
+            if ($periodStart) {
+                $newPetQuery->where('created_at', '>=', $periodStart);
+                $newUserQuery->where('created_at', '>=', $periodStart);
+            }
+            if ($periodEnd) {
+                $newPetQuery->where('created_at', '<', $periodEnd);
+                $newUserQuery->where('created_at', '<', $periodEnd);
+            } else {
+                $newPetQuery->where('created_at', '<=', $localNow->utc());
+                $newUserQuery->where('created_at', '<=', $localNow->utc());
+            }
+            $newPetsThisMonth = $newPetQuery->count();
+            $newUsersThisMonth = $newUserQuery->count();
             $latestActivities = AuditLog::latest('id')->limit(4)->get();
 
-            $completedByMonth = Adoption::where('status', 'approved')
+            $completedQuery = Adoption::where('status', 'approved')
                 ->selectRaw('COALESCE(delivered_at, finalized_at, updated_at) as completed_at')
-                ->whereRaw('COALESCE(delivered_at, finalized_at, updated_at) BETWEEN ? AND ?', [$chartStart->utc()->toDateTimeString(), $localNow->utc()->toDateTimeString()])
-                ->toBase()->get()
+                ->whereRaw('COALESCE(delivered_at, finalized_at, updated_at) >= ?', [($periodStart ?? $chartStart->startOfMonth()->utc())->toDateTimeString()]);
+            if ($periodEnd) {
+                $completedQuery->whereRaw('COALESCE(delivered_at, finalized_at, updated_at) < ?', [$periodEnd->toDateTimeString()]);
+            } else {
+                $completedQuery->whereRaw('COALESCE(delivered_at, finalized_at, updated_at) <= ?', [$localNow->utc()->toDateTimeString()]);
+            }
+            $completedByMonth = $completedQuery->toBase()->get()
                 ->countBy(fn (object $adoption): string => CarbonImmutable::parse($adoption->completed_at, 'UTC')->timezone(Adoption::DISPLAY_TIMEZONE)->format('Y-m'));
             foreach ($chartData as &$month) {
                 $month['count'] = (int) ($completedByMonth[$month['key']] ?? 0);
@@ -66,10 +122,16 @@ class AdminDashboardController extends Controller
         $chartTotal = array_sum(array_column($chartData, 'count'));
         $chartMaximum = max(10, (int) (ceil(max(array_column($chartData, 'count')) / 5) * 5));
 
+        $chartPeriodLabel = $hasCustomPeriod
+            ? trim(($filters['data_inicio'] ?? 'Desde o início').' a '.($filters['data_fim'] ?? 'hoje'))
+            : 'Últimos '.$chartMonths.' meses';
+        $chartScrollable = count($chartData) > 12;
+
         return view('admin.dashboard', compact(
             'totalPets', 'availablePets', 'pendingAdoptions', 'totalUsers', 'pendingCount', 'dueSoonCount',
             'expiredCount', 'dueSoon', 'statusCounts', 'newPetsThisMonth', 'newUsersThisMonth',
-            'latestActivities', 'chartData', 'chartMonths', 'chartTotal', 'chartMaximum',
+            'latestActivities', 'chartData', 'chartMonths', 'chartTotal', 'chartMaximum', 'filters',
+            'hasCustomPeriod', 'chartPeriodLabel', 'chartScrollable',
         ));
     }
 }

@@ -164,6 +164,48 @@
 .pd-chart-data { font-size: 11px; color: #58719a; margin-top: 10px; }
 .pd-chart-data summary { cursor: pointer; }
 .pd-chart-data ul { margin: 6px 0 0; padding-left: 20px; }
+.pd-period-filter { display: flex; align-items: end; justify-content: space-between; gap: 20px; max-width: 1852px; margin: 14px auto 0; padding: 11px 17px; border: 1px solid #d3dff0; border-radius: 14px; background: #fff; box-shadow: 0 4px 14px #203c6309; }
+.pd-period-filter-copy { display: grid; gap: 4px; color: #17365f; min-width: 250px; }
+.pd-period-filter-copy strong { font-size: 15px; }
+.pd-period-filter-copy span { color: #5a6d88; font-size: 12px; }
+.pd-period-filter-fields { display: flex; align-items: end; gap: 10px; flex-wrap: wrap; }
+.pd-period-filter-fields > div { display: grid; gap: 3px; }
+.pd-period-filter-fields label { color: #456080; font-size: 12px; font-weight: 600; }
+.pd-period-filter-fields input { min-height: 36px; padding: 5px 9px; border: 1px solid #cbd8eb; border-radius: 8px; color: #182237; background: #fbfdff; font: inherit; font-size: 13px; }
+.pd-period-filter-fields .btn { min-height: 36px; padding: 6px 12px; border-radius: 8px; font-size: 13px; white-space: nowrap; }
+.pd-chart-period { color: #516681; font-size: 12px; }
+.pd-chart-plot-scroll { overflow-x: auto; }
+.pd-chart-plot-scroll .pd-chart-grid { position: sticky; left: 0; width: 100%; pointer-events: none; }
+.pd-chart-bars[style*="--chart-month-count"] { min-width: max(100%, calc(var(--chart-month-count) * 54px)); }
+.pd-list-summary { display: flex; align-items: center; flex-wrap: wrap; gap: 7px 16px; padding: 13px 16px; border: 1px solid #d8e2ef; border-radius: 12px; background: #f8faff; color: #314968; font-size: 14px; }
+.pd-list-summary strong { color: #17365f; }
+.pd-list-summary span { white-space: nowrap; }
+.pd-user-email-lock { width: 15px; height: 15px; margin-left: 4px; fill: none; stroke: #476b98; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; vertical-align: -2px; }
+.pd-print-report { display: none; }
+.pd-print-header { display: flex; align-items: center; gap: 16px; padding-bottom: 14px; margin-bottom: 16px; border-bottom: 2px solid #17365f; }
+.pd-print-header img { width: 150px; height: auto; object-fit: contain; }
+.pd-print-header h1 { margin: 0 0 3px; color: #17365f; font-size: 21px; }
+.pd-print-header h2 { margin: 0; color: #253b5a; font-size: 17px; }
+.pd-print-meta { margin-left: auto; text-align: right; color: #53657c; font-size: 10px; }
+.pd-print-filters { margin: 0 0 12px; color: #53657c; font-size: 10px; }
+.pd-print-report table { width: 100%; border-collapse: collapse; font-size: 10px; }
+.pd-print-report th, .pd-print-report td { padding: 6px 7px; border: 1px solid #d5dce6; text-align: left; vertical-align: top; }
+.pd-print-report thead { display: table-header-group; }
+.pd-print-report th { background: #edf2f8 !important; color: #19365d; }
+.pd-print-summary { margin-top: 14px; padding-top: 9px; border-top: 1px solid #aebbd0; color: #263d5d; font-size: 10px; }
+.pd-print-summary span { display: inline-block; margin: 2px 12px 2px 0; }
+@media (max-width: 991.98px) { .pd-period-filter { align-items: stretch; flex-direction: column; margin: 10px 22px 0; } .pd-period-filter-fields { align-items: end; } }
+@media (max-width: 575.98px) { .pd-period-filter { margin: 10px 14px 0; padding: 12px; gap: 10px; } .pd-period-filter-fields { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); } .pd-period-filter-fields .btn { width: 100%; } .pd-period-filter-fields .btn-outline-secondary { grid-column: 2; } .pd-list-summary { align-items: flex-start; gap: 6px 12px; font-size: 13px; } }
+@media print {
+    @page { size: A4 portrait; margin: 14mm 12mm; }
+    html, body { min-width: 0 !important; margin: 0 !important; padding: 0 !important; background: #fff !important; }
+    body * { visibility: hidden !important; }
+    .pd-print-report, .pd-print-report * { visibility: visible !important; }
+    .pd-print-report { display: block !important; position: absolute; inset: 0 auto auto 0; width: 100%; color: #172b49; background: #fff; font-family: Arial, sans-serif; }
+    .pd-print-report tr { break-inside: avoid; page-break-inside: avoid; }
+    .pd-print-report a { color: inherit; text-decoration: none; }
+    .pd-print-summary { break-inside: avoid; page-break-inside: avoid; }
+}
 .pd-pending-panel h2 { margin-bottom: 15px; }
 .pd-pending-list { display: grid; gap: 7px; }
 .pd-pending { display: flex; align-items: center; gap: 11px; min-height: 55px; padding: 5px 10px 5px 5px; border: 1px solid #e1e7f5; border-radius: 12px; color: #152344; background: linear-gradient(135deg, #fff, #f4f6fc); box-shadow: inset 0 0 0 1px #ffffff70; }

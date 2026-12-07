@@ -6,12 +6,22 @@
     <div class="pd-hero-copy"><span>Área Restrita</span><h1 id="dashboard-title">Painel <em>administrativo</em></h1><p>Visão geral da plataforma Pet Donation.</p></div>
     <div class="pd-hero-art" aria-hidden="true"></div>
 </section>
+<form method="GET" action="{{ route('admin.dashboard') }}" class="pd-period-filter" aria-label="Filtrar indicadores do painel por período">
+    @if(!$hasCustomPeriod)<input type="hidden" name="meses" value="{{ $chartMonths }}">@endif
+    <div class="pd-period-filter-copy"><strong>Filtrar painel por período</strong><span>Indicadores de cadastros e o gráfico consideram as datas. Os cartões de situação atual permanecem sem filtro.</span></div>
+    <div class="pd-period-filter-fields">
+        <div><label for="dashboard-date-start">Data inicial</label><input id="dashboard-date-start" name="data_inicio" type="date" value="{{ $filters['data_inicio'] ?? '' }}"></div>
+        <div><label for="dashboard-date-end">Data final</label><input id="dashboard-date-end" name="data_fim" type="date" value="{{ $filters['data_fim'] ?? '' }}"></div>
+        <button class="btn btn-primary" type="submit">Filtrar</button>
+        <a class="btn btn-outline-secondary" href="{{ route('admin.dashboard', request()->only('meses')) }}">Limpar filtros</a>
+    </div>
+</form>
 <div class="pd-dashboard">
     <section class="pd-stats" aria-label="Resumo da plataforma">
-        <a class="pd-stat pd-stat-blue" href="{{ route('admin.pets') }}"><svg class="pd-icon pd-stat-icon" aria-hidden="true"><use href="#pd-paw"/></svg><div><h2>Pets cadastrados</h2><strong>{{ $totalPets }}</strong><small class="pd-positive"><svg class="pd-icon" aria-hidden="true"><use href="#pd-up"/></svg>{{ $newPetsThisMonth }} cadastrado(s) este mês</small></div><svg class="pd-icon pd-stat-arrow" aria-hidden="true"><use href="#pd-arrow"/></svg></a>
+        <a class="pd-stat pd-stat-blue" href="{{ route('admin.pets') }}"><svg class="pd-icon pd-stat-icon" aria-hidden="true"><use href="#pd-paw"/></svg><div><h2>Pets cadastrados</h2><strong>{{ $totalPets }}</strong><small class="pd-positive"><svg class="pd-icon" aria-hidden="true"><use href="#pd-up"/></svg>{{ $newPetsThisMonth }} cadastrado(s) {{ $hasCustomPeriod ? 'no período' : 'este mês' }}</small></div><svg class="pd-icon pd-stat-arrow" aria-hidden="true"><use href="#pd-arrow"/></svg></a>
         <a class="pd-stat pd-stat-green" href="{{ route('pets.index') }}"><svg class="pd-icon pd-stat-icon" aria-hidden="true"><use href="#pd-check"/></svg><div><h2>Disponíveis</h2><strong>{{ $availablePets }}</strong><small class="pd-positive"><svg class="pd-icon" aria-hidden="true"><use href="#pd-up"/></svg>{{ $totalPets ? round($availablePets / $totalPets * 100) : 0 }}% dos pets cadastrados</small></div><svg class="pd-icon pd-stat-arrow" aria-hidden="true"><use href="#pd-arrow"/></svg></a>
         <a class="pd-stat pd-stat-orange" href="{{ route('admin.adocoes') }}"><svg class="pd-icon pd-stat-icon" aria-hidden="true"><use href="#pd-heart"/></svg><div><h2>Solicitações</h2><strong>{{ $pendingAdoptions }}</strong><small>{{ $pendingCount ? $pendingCount.' aguardando análise' : 'Sem novas solicitações' }}</small></div><svg class="pd-icon pd-stat-arrow" aria-hidden="true"><use href="#pd-arrow"/></svg></a>
-        <a class="pd-stat pd-stat-purple" href="{{ route('admin.usuarios', ['perfil' => 'user']) }}"><svg class="pd-icon pd-stat-icon" aria-hidden="true"><use href="#pd-users"/></svg><div><h2>Usuários comuns</h2><strong>{{ $totalUsers }}</strong><small class="pd-positive"><svg class="pd-icon" aria-hidden="true"><use href="#pd-up"/></svg>+{{ $newUsersThisMonth }} neste mês</small></div><svg class="pd-icon pd-stat-arrow" aria-hidden="true"><use href="#pd-arrow"/></svg></a>
+        <a class="pd-stat pd-stat-purple" href="{{ route('admin.usuarios', ['perfil' => 'user']) }}"><svg class="pd-icon pd-stat-icon" aria-hidden="true"><use href="#pd-users"/></svg><div><h2>Usuários comuns</h2><strong>{{ $totalUsers }}</strong><small class="pd-positive"><svg class="pd-icon" aria-hidden="true"><use href="#pd-up"/></svg>+{{ $newUsersThisMonth }} {{ $hasCustomPeriod ? 'no período' : 'neste mês' }}</small></div><svg class="pd-icon pd-stat-arrow" aria-hidden="true"><use href="#pd-arrow"/></svg></a>
     </section>
 
     <div class="pd-middle-grid">
@@ -47,11 +57,11 @@
 
     <div class="pd-bottom-grid">
         <section class="pd-panel pd-chart-panel" aria-labelledby="chart-title">
-            <div class="pd-panel-heading"><h2 id="chart-title"><svg class="pd-icon" aria-hidden="true"><use href="#pd-chart"/></svg>Adoções no período</h2><form method="GET" action="{{ route('admin.dashboard') }}"><label for="dashboard-period" class="visually-hidden">Período do gráfico de adoções concluídas</label><select id="dashboard-period" name="meses" onchange="this.form.submit()">@foreach([3,6,12] as $months)<option value="{{ $months }}" @selected($chartMonths === $months)>Últimos {{ $months }} meses</option>@endforeach</select><noscript><button type="submit">Aplicar</button></noscript></form></div>
-            <div class="pd-chart" role="img" aria-label="{{ $chartTotal }} adoções concluídas nos últimos {{ $chartMonths }} meses">
+            <div class="pd-panel-heading"><h2 id="chart-title"><svg class="pd-icon" aria-hidden="true"><use href="#pd-chart"/></svg>Adoções no período</h2>@if($hasCustomPeriod)<span class="pd-chart-period">{{ $chartPeriodLabel }}</span>@else<form method="GET" action="{{ route('admin.dashboard') }}"><label for="dashboard-period" class="visually-hidden">Período do gráfico de adoções concluídas</label><select id="dashboard-period" name="meses" onchange="this.form.submit()">@foreach([3,6,12] as $months)<option value="{{ $months }}" @selected($chartMonths === $months)>Últimos {{ $months }} meses</option>@endforeach</select><noscript><button type="submit">Aplicar</button></noscript></form>@endif</div>
+            <div class="pd-chart" role="img" aria-label="{{ $chartTotal }} adoções concluídas: {{ $chartPeriodLabel }}">
                 <div class="pd-chart-axis" aria-hidden="true">@for($tick = 5; $tick >= 0; $tick--)<span>{{ $chartMaximum / 5 * $tick }}</span>@endfor</div>
-                <div class="pd-chart-plot"><div class="pd-chart-grid" aria-hidden="true">@for($line = 0; $line < 6; $line++)<span></span>@endfor</div>
-                    <div class="pd-chart-bars">@foreach($chartData as $month)<div class="pd-chart-column"><span class="pd-chart-bar" style="height: {{ $month['count'] / $chartMaximum * 100 }}%" title="{{ $month['label'] }} de {{ $month['year'] }}: {{ $month['count'] }} adoções concluídas"><span class="visually-hidden">{{ $month['label'] }} de {{ $month['year'] }}: {{ $month['count'] }}</span></span><span class="pd-chart-month">{{ $month['label'] }}</span></div>@endforeach</div>
+                <div class="pd-chart-plot {{ $chartScrollable ? 'pd-chart-plot-scroll' : '' }}"><div class="pd-chart-grid" aria-hidden="true">@for($line = 0; $line < 6; $line++)<span></span>@endfor</div>
+                    <div class="pd-chart-bars" @if($chartScrollable) style="--chart-month-count: {{ count($chartData) }}" @endif>@foreach($chartData as $month)<div class="pd-chart-column"><span class="pd-chart-bar" style="height: {{ $month['count'] / $chartMaximum * 100 }}%" title="{{ $month['label'] }} de {{ $month['year'] }}: {{ $month['count'] }} adoções concluídas"><span class="visually-hidden">{{ $month['label'] }} de {{ $month['year'] }}: {{ $month['count'] }}</span></span><span class="pd-chart-month">{{ $month['label'] }}</span></div>@endforeach</div>
                     @if(!$chartTotal)<p class="pd-chart-empty">Nenhuma adoção concluída neste período</p>@endif
                 </div>
             </div>

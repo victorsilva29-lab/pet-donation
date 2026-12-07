@@ -15,7 +15,7 @@
     <p class="text-muted">{{ $usuarios->total() }} conta(s) encontrada(s) para o filtro selecionado.</p>
     <div class="table-responsive bg-white rounded-4 shadow-sm p-3"><table class="table"><thead><tr><th>Nome</th><th>E-mail</th><th>Perfil</th><th>Situação</th><th>Cadastro</th><th>Acesso administrativo</th></tr></thead><tbody>
     @forelse($usuarios as $usuario)
-        <tr><td>{{ $usuario->name }}</td><td>{{ $usuario->email }}</td><td>{{ $usuario->role === 'admin' ? 'Administrador' : 'Usuário comum' }}</td>
+        <tr><td>{{ $usuario->name }}</td><td><span>{{ $usuario->maskedEmail() }}</span> <svg class="pd-user-email-lock" viewBox="0 0 24 24" role="img" aria-label="E-mail protegido por privacidade" title="E-mail protegido por privacidade"><rect x="4" y="10" width="16" height="11" rx="2"/><path d="M8 10V7a4 4 0 1 1 8 0v3M12 14v3"/></svg></td><td>{{ $usuario->role === 'admin' ? 'Administrador' : 'Usuário comum' }}</td>
             <td><span class="badge {{ $usuario->is_active ? 'bg-success' : 'bg-secondary' }}">{{ $usuario->is_active ? 'Ativo' : 'Desativado' }}</span></td>
             <td>{{ $usuario->created_at->format('d/m/Y') }}</td>
             <td>@if($usuario->role === 'admin')

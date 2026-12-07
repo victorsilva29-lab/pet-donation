@@ -56,6 +56,20 @@ Este guia explica como preparar uma máquina de desenvolvimento, executar o sist
 - Configuração dos dados públicos da ONG.
 - Registro das ações administrativas, incluindo cadastro e edição de pets e criação de administradores.
 - Mensagens de sucesso centralizadas, com botão OK personalizado.
+- Filtro por data inicial e final no painel administrativo. Ele altera as métricas de cadastros e o gráfico de adoções concluídas; os cartões que representam a situação atual continuam mostrando o total atual.
+- Totalização das listagens de pets, solicitações e histórico com base em todos os registros encontrados pelos filtros, não apenas nos itens da página atual.
+- Impressão dos relatórios de pets, solicitações e histórico nas próprias telas. A impressão respeita os filtros e inclui todas as páginas; o navegador permite imprimir em papel A4 ou salvar como PDF.
+- Mascaramento dos e-mails na consulta administrativa de usuários. A tela mostra parte do endereço e o domínio, sem alterar o e-mail guardado no banco nem afetar login ou recuperação de senha.
+
+### Relatórios e privacidade na administração
+
+O painel aceita `data_inicio` e `data_fim` no formato `AAAA-MM-DD`. As datas podem ser usadas juntas ou separadamente. Se a data inicial for posterior à final, o sistema informa o erro em português. A data final considera o dia inteiro no fuso `America/Sao_Paulo`. Sem datas preenchidas, o painel conserva o gráfico dos últimos meses e os indicadores no formato atual. Quando há um período, o gráfico e as contagens de novos cadastros usam esse intervalo; totais de pets, disponibilidade, solicitações em andamento e usuários continuam representando a situação atual.
+
+Nas telas `/admin/pets`, `/admin/adocoes` e `/admin/historico`, o botão **Imprimir relatório** abre uma versão de impressão em outra aba usando os filtros que já estavam selecionados. Essa versão consulta todos os resultados correspondentes, sem limitar o relatório à página exibida. A janela de impressão do navegador permite escolher uma impressora ou **Salvar como PDF**. O cabeçalho usa a logo do sistema, o título, os filtros e o horário de emissão. As tabelas repetem os títulos das colunas nas páginas impressas e evitam dividir uma linha entre páginas.
+
+Os totais das três listagens também são calculados sobre o conjunto filtrado completo. Em pets, o resumo separa disponíveis, reservados, adotados e indisponíveis/inativos. Em solicitações e histórico, a contagem é agrupada pelos status já definidos em `Adoption::STATUS_LABELS`. Se não houver resultados, o total apresentado é zero.
+
+Na listagem administrativa de usuários, `User::maskedEmail()` gera uma representação para exibição, por exemplo `mar••••••@gmail.com`. O endereço completo não é renderizado nessa listagem, em atributos ou no texto de ajuda; ele continua inalterado no banco para os fluxos de autenticação e comunicação do sistema. O ícone de cadeado identifica a proteção visual.
 
 ### Regras da adoção
 
@@ -647,6 +661,8 @@ Valores específicos da máquina devem ficar no `.env`, lidos pelas configuraç�
 
 `{id}` e `{token}` são parâmetros, não valores para digitar literalmente. A área administrativa exige conta ativa com perfil administrativo; uma conta comum autenticada recebe erro 403 ao tentar entrar em `/admin`.
 
+Os relatórios não criam rotas ou menus adicionais: os botões usam as mesmas páginas de Pets, Solicitações e Histórico, acrescentando `imprimir=1` à consulta GET e preservando os demais filtros. O painel usa os parâmetros GET `data_inicio` e `data_fim`.
+
 ### Fragmentos reutilizados
 
 | Arquivo em `resources/views` | Uso |
@@ -661,6 +677,7 @@ Valores específicos da máquina devem ficar no `.env`, lidos pelas configuraç�
 | `pets/location.blade.php` | Localização nas telas que incluem esse fragmento. |
 | `admin/pet-filters.blade.php` | Filtros da manutenção de animais. |
 | `admin/adoption-filters.blade.php` | Filtros de solicitações/histórico administrativo. |
+| `admin/print-report-header.blade.php` | Cabeçalho compartilhado dos relatórios impressos. |
 | `user/adoption-filters.blade.php` | Filtros dos pedidos do usuário. |
 
 A tela de detalhes possui seu próprio bloco de localização em `pets/show.blade.php`; alterar só `pets/location.blade.php` não muda esse bloco.

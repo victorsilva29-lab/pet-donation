@@ -76,9 +76,11 @@ class PetController extends Controller
             'porte' => 'nullable|string|in:Pequeno,Médio,Grande',
             'sexo' => 'nullable|string|in:Macho,Fêmea',
             'arquivo' => 'nullable|string|in:available,adopted,active,archived,all',
+            'imprimir' => 'nullable|boolean',
         ]);
+        $isPrint = (bool) ($filters['imprimir'] ?? false);
         try {
-            $pets = Pet::with(['photos', 'videos'])->withCount('adoptions')
+            $query = Pet::with(['photos', 'videos'])->withCount('adoptions')
                 ->when(($filters['arquivo'] ?? 'available') === 'available', fn ($query) => $query->whereNull('archived_at')->where('status', 'available'))
                 ->when(($filters['arquivo'] ?? 'available') === 'adopted', fn ($query) => $query->whereNull('archived_at')->where('status', 'adopted'))
                 ->when(($filters['arquivo'] ?? 'available') === 'active', fn ($query) => $query->whereNull('archived_at'))
@@ -87,13 +89,36 @@ class PetController extends Controller
                 ->when($filters['tipo'] ?? null, fn ($query, $value) => $query->where('species', $value))
                 ->when($filters['porte'] ?? null, fn ($query, $value) => $query->where('size', $value))
                 ->when($filters['sexo'] ?? null, fn ($query, $value) => $query->where('sex', $value))
-                ->latest('id')->paginate(12)->withQueryString();
+                ->latest('id');
+            $totals = (clone $query)->reorder()->selectRaw(
+                "COUNT(*) as total, SUM(CASE WHEN archived_at IS NULL AND status = 'available' THEN 1 ELSE 0 END) as available, SUM(CASE WHEN archived_at IS NULL AND status = 'reserved' THEN 1 ELSE 0 END) as reserved, SUM(CASE WHEN archived_at IS NULL AND status = 'adopted' THEN 1 ELSE 0 END) as adopted, SUM(CASE WHEN archived_at IS NOT NULL OR status = 'unavailable' THEN 1 ELSE 0 END) as unavailable"
+            )->first();
+            $petTotals = [
+                'total' => (int) ($totals->total ?? 0),
+                'available' => (int) ($totals->available ?? 0),
+                'reserved' => (int) ($totals->reserved ?? 0),
+                'adopted' => (int) ($totals->adopted ?? 0),
+                'unavailable' => (int) ($totals->unavailable ?? 0),
+            ];
+            $pets = $isPrint ? $query->get() : (clone $query)->paginate(12)->withQueryString();
         } catch (\PDOException $e) {
             report($e);
             $pets = new LengthAwarePaginator([], 0, 12);
+            $petTotals = ['total' => 0, 'available' => 0, 'reserved' => 0, 'adopted' => 0, 'unavailable' => 0];
         }
 
-        return view('admin.pets.index', compact('pets'));
+        $reportFilters = array_filter([
+            'Exibição' => match ($filters['arquivo'] ?? 'available') {
+                'available' => 'Pets disponíveis', 'adopted' => 'Pets adotados', 'active' => 'Todos os pets ativos',
+                'archived' => 'Somente inativos', 'all' => 'Todos os pets', default => null,
+            },
+            'Nome' => $filters['nome'] ?? null,
+            'Tipo de animal' => $filters['tipo'] ?? null,
+            'Porte' => $filters['porte'] ?? null,
+            'Sexo' => $filters['sexo'] ?? null,
+        ]);
+
+        return view('admin.pets.index', compact('pets', 'petTotals', 'isPrint', 'reportFilters'));
     }
 
     public function create(): View

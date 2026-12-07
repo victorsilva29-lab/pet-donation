@@ -21,6 +21,14 @@ class User extends Authenticatable
         $this->attributes['email'] = mb_strtolower(trim($email));
     }
 
+    public function maskedEmail(): string
+    {
+        [$localPart, $domain] = array_pad(explode('@', (string) $this->email, 2), 2, '');
+        $visibleLength = min(3, max(0, mb_strlen($localPart) - 1));
+
+        return mb_substr($localPart, 0, $visibleLength).'••••••'.($domain !== '' ? '@'.$domain : '');
+    }
+
     protected function casts(): array
     {
         return ['email_verified_at' => 'datetime', 'password' => 'hashed', 'is_active' => 'boolean'];

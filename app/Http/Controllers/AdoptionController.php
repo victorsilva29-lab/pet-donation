@@ -58,10 +58,22 @@ class AdoptionController extends Controller
     public function adminIndex(Request $request): View
     {
         $this->checkAdmin();
-        $adocoes = $this->filteredAdoptions($request);
+        $isPrint = $request->boolean('imprimir');
+        try {
+            $query = $this->adoptionQuery($request);
+            $adoptionStatusCounts = $this->adoptionStatusCounts(clone $query);
+            $totalAdocoes = array_sum($adoptionStatusCounts);
+            $adocoes = $isPrint ? $query->get() : $query->paginate(12)->withQueryString();
+        } catch (\PDOException $e) {
+            report($e);
+            $adocoes = new LengthAwarePaginator([], 0, 12);
+            $adoptionStatusCounts = array_fill_keys(array_keys(Adoption::STATUS_LABELS), 0);
+            $totalAdocoes = 0;
+        }
         $organization = OrganizationSetting::current();
+        $reportFilters = $this->adoptionReportFilters($request, false);
 
-        return view('admin.adocoes', compact('adocoes', 'organization'));
+        return view('admin.adocoes', compact('adocoes', 'organization', 'isPrint', 'adoptionStatusCounts', 'totalAdocoes', 'reportFilters'));
     }
 
     public function update(Request $request, string $adoptionId): RedirectResponse
@@ -177,12 +189,36 @@ class AdoptionController extends Controller
     public function history(Request $request): View
     {
         $this->checkAdmin();
-        $adocoes = $this->filteredAdoptions($request, true);
+        $isPrint = $request->boolean('imprimir');
+        try {
+            $query = $this->adoptionQuery($request, true);
+            $adoptionStatusCounts = $this->adoptionStatusCounts(clone $query);
+            $totalAdocoes = array_sum($adoptionStatusCounts);
+            $adocoes = $isPrint ? $query->get() : $query->paginate(12)->withQueryString();
+        } catch (\PDOException $e) {
+            report($e);
+            $adocoes = new LengthAwarePaginator([], 0, 12);
+            $adoptionStatusCounts = array_fill_keys(array_keys(Adoption::STATUS_LABELS), 0);
+            $totalAdocoes = 0;
+        }
 
-        return view('admin.historico', compact('adocoes'));
+        $reportFilters = $this->adoptionReportFilters($request, true);
+
+        return view('admin.historico', compact('adocoes', 'isPrint', 'adoptionStatusCounts', 'totalAdocoes', 'reportFilters'));
     }
 
     private function filteredAdoptions(Request $request, bool $history = false, ?int $userId = null): LengthAwarePaginator
+    {
+        try {
+            return $this->adoptionQuery($request, $history, $userId)->paginate(12)->withQueryString();
+        } catch (\PDOException $e) {
+            report($e);
+
+            return new LengthAwarePaginator([], 0, 12);
+        }
+    }
+
+    private function adoptionQuery(Request $request, bool $history = false, ?int $userId = null): Builder
     {
         $filters = $request->validate([
             'adotante' => 'nullable|string|max:255',
@@ -194,32 +230,60 @@ class AdoptionController extends Controller
             'prazo' => 'nullable|string|in:soon',
             'data_inicio' => 'nullable|date_format:Y-m-d',
             'data_fim' => 'nullable|date_format:Y-m-d'.($request->filled('data_inicio') ? '|after_or_equal:data_inicio' : ''),
+            'imprimir' => 'nullable|boolean',
         ], ['data_fim.after_or_equal' => 'A data final deve ser igual ou posterior à data inicial.']);
-        try {
-            $dateColumn = $history ? 'finalized_at' : 'created_at';
-            $query = Adoption::with(['pet.photos' => fn (HasMany $photos) => $photos->orderByDesc('is_cover')->orderBy('id'), 'user'])
-                ->when($userId !== null, fn (Builder $query) => $query->where('user_id', $userId))
-                ->when(($filters['prazo'] ?? null) === 'soon', fn (Builder $query) => $query->where('status', 'reserved')->where('reservation_expires_at', '>', now())->where('reservation_expires_at', '<=', now()->addDays(2)))
-                ->when($history, fn (Builder $query) => $query->whereIn('status', Adoption::FINAL_STATUSES))
-                ->when($filters['adotante'] ?? null, fn (Builder $query, string $name) => $query->whereHas('user', fn (Builder $users) => $users->where('name', 'like', "%{$name}%")))
-                ->when($filters['status'] ?? null, fn (Builder $query, string $status) => $query->where('status', $status))
-                ->when($filters['tipo'] ?? null, fn (Builder $query, string $species) => $query->whereHas('pet', fn (Builder $pets) => $pets->where('species', $species)))
-                ->when($filters['nome'] ?? null, fn (Builder $query, string $name) => $query->whereHas('pet', fn (Builder $pets) => $pets->where('name', 'like', "%{$name}%")))
-                ->when($filters['sexo'] ?? null, fn (Builder $query, string $sex) => $query->whereHas('pet', fn (Builder $pets) => $pets->where('sex', $sex)))
-                ->when($filters['porte'] ?? null, fn (Builder $query, string $size) => $query->whereHas('pet', fn (Builder $pets) => $pets->where('size', $size)));
-            if (! empty($filters['data_inicio'])) {
-                $query->where($dateColumn, '>=', Carbon::parse($filters['data_inicio'], Adoption::DISPLAY_TIMEZONE)->startOfDay()->utc());
-            }
-            if (! empty($filters['data_fim'])) {
-                $query->where($dateColumn, '<', Carbon::parse($filters['data_fim'], Adoption::DISPLAY_TIMEZONE)->startOfDay()->addDay()->utc());
-            }
-
-            return $query->orderByDesc($dateColumn)->orderByDesc('id')->paginate(12)->withQueryString();
-        } catch (\PDOException $e) {
-            report($e);
-
-            return new LengthAwarePaginator([], 0, 12);
+        $dateColumn = $history ? 'finalized_at' : 'created_at';
+        $query = Adoption::with(['pet.photos' => fn (HasMany $photos) => $photos->orderByDesc('is_cover')->orderBy('id'), 'user'])
+            ->when($userId !== null, fn (Builder $query) => $query->where('user_id', $userId))
+            ->when(($filters['prazo'] ?? null) === 'soon', fn (Builder $query) => $query->where('status', 'reserved')->where('reservation_expires_at', '>', now())->where('reservation_expires_at', '<=', now()->addDays(2)))
+            ->when($history, fn (Builder $query) => $query->whereIn('status', Adoption::FINAL_STATUSES))
+            ->when($filters['adotante'] ?? null, fn (Builder $query, string $name) => $query->whereHas('user', fn (Builder $users) => $users->where('name', 'like', "%{$name}%")))
+            ->when($filters['status'] ?? null, fn (Builder $query, string $status) => $query->where('status', $status))
+            ->when($filters['tipo'] ?? null, fn (Builder $query, string $species) => $query->whereHas('pet', fn (Builder $pets) => $pets->where('species', $species)))
+            ->when($filters['nome'] ?? null, fn (Builder $query, string $name) => $query->whereHas('pet', fn (Builder $pets) => $pets->where('name', 'like', "%{$name}%")))
+            ->when($filters['sexo'] ?? null, fn (Builder $query, string $sex) => $query->whereHas('pet', fn (Builder $pets) => $pets->where('sex', $sex)))
+            ->when($filters['porte'] ?? null, fn (Builder $query, string $size) => $query->whereHas('pet', fn (Builder $pets) => $pets->where('size', $size)));
+        if (! empty($filters['data_inicio'])) {
+            $query->where($dateColumn, '>=', Carbon::parse($filters['data_inicio'], Adoption::DISPLAY_TIMEZONE)->startOfDay()->utc());
         }
+        if (! empty($filters['data_fim'])) {
+            $query->where($dateColumn, '<', Carbon::parse($filters['data_fim'], Adoption::DISPLAY_TIMEZONE)->startOfDay()->addDay()->utc());
+        }
+
+        return $query->orderByDesc($dateColumn)->orderByDesc('id');
+    }
+
+    private function adoptionStatusCounts(Builder $query): array
+    {
+        $counts = array_fill_keys(array_keys(Adoption::STATUS_LABELS), 0);
+        foreach ((clone $query)->reorder()->select('status')->selectRaw('COUNT(*) as total')->groupBy('status')->pluck('total', 'status') as $status => $total) {
+            $counts[$status] = (int) $total;
+        }
+
+        return $counts;
+    }
+
+    private function adoptionReportFilters(Request $request, bool $history): array
+    {
+        $filters = [];
+        foreach ([
+            'adotante' => 'Nome do adotante', 'nome' => 'Nome do pet', 'tipo' => 'Tipo de animal',
+            'sexo' => 'Sexo do animal', 'porte' => 'Porte',
+        ] as $field => $label) {
+            if ($request->filled($field)) {
+                $filters[$label] = $request->string($field)->toString();
+            }
+        }
+        if ($request->filled('status')) {
+            $filters['Situação'] = Adoption::STATUS_LABELS[$request->input('status')] ?? $request->input('status');
+        }
+        if ($request->filled('data_inicio') || $request->filled('data_fim')) {
+            $start = $request->filled('data_inicio') ? Carbon::parse($request->input('data_inicio'))->format('d/m/Y') : 'início';
+            $end = $request->filled('data_fim') ? Carbon::parse($request->input('data_fim'))->format('d/m/Y') : 'hoje';
+            $filters[$history ? 'Período de finalização' : 'Período de envio'] = $start.' até '.$end.' (Brasília)';
+        }
+
+        return $filters;
     }
 
     private function databaseMessage(): string
