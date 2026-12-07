@@ -190,6 +190,7 @@ class AdminReportsAndDashboardPeriodTest extends TestCase
             ->assertViewHas('pendingAdoptions', 1)
             ->assertViewHas('pendingCount', 1)
             ->assertViewHas('totalPets', 4)
+            ->assertViewHas('adoptedPets', 1)
             ->assertViewHas('statusCounts.adopted', 2)
             ->assertSee('Data inicial')
             ->assertSee('Pets adotados')

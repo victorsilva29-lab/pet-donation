@@ -134,6 +134,7 @@ class AdminDashboardController extends Controller
         }
 
         $chartTotal = array_sum(array_column($chartData, 'count'));
+        $adoptedPets = $hasCustomPeriod ? $chartTotal : $statusCounts['adopted'];
         $chartMaximum = max(10, (int) (ceil(max(array_column($chartData, 'count')) / 5) * 5));
 
         $chartPeriodLabel = $hasCustomPeriod
@@ -145,7 +146,7 @@ class AdminDashboardController extends Controller
             'totalPets', 'availablePets', 'pendingAdoptions', 'totalUsers', 'pendingCount', 'dueSoonCount',
             'expiredCount', 'dueSoon', 'statusCounts', 'newPetsThisMonth', 'newUsersThisMonth',
             'latestActivities', 'chartData', 'chartMonths', 'chartTotal', 'chartMaximum', 'filters',
-            'hasCustomPeriod', 'chartPeriodLabel', 'chartScrollable',
+            'hasCustomPeriod', 'chartPeriodLabel', 'chartScrollable', 'adoptedPets',
         ));
     }
 }
